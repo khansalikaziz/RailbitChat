@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/white"
+    android:padding="24dp">
+
+    <TextView
+        android:id="@+id/tvTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="80dp"
+        android:text="Verify Phone Number"
+        android:textColor="@color/primary_green"
+        android:textSize="24sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvPhoneNumber"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/tvTitle"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="16dp"
+        android:gravity="center"
+        android:textColor="@color/text_secondary"
+        android:textSize="14sp" />
+
+    <LinearLayout
+        android:id="@+id/layoutOtp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/tvPhoneNumber"
+        android:layout_marginTop="48dp"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <EditText
+            android:id="@+id/etOtp1"
+            style="@style/OtpEditText"
+            android:autofillHints="smsOTPCode" />
+
+        <EditText
+            android:id="@+id/etOtp2"
+            style="@style/OtpEditText"
+            android:autofillHints="smsOTPCode" />
+
+        <EditText
+            android:id="@+id/etOtp3"
+            style="@style/OtpEditText"
+            android:autofillHints="smsOTPCode" />
+
+        <EditText
+            android:id="@+id/etOtp4"
+            style="@style/OtpEditText"
+            android:autofillHints="smsOTPCode" />
+
+        <EditText
+            android:id="@+id/etOtp5"
+            style="@style/OtpEditText"
+            android:autofillHints="smsOTPCode" />
+
+        <EditText
+            android:id="@+id/etOtp6"
+            style="@style/OtpEditText"
+            android:autofillHints="smsOTPCode" />
+    </LinearLayout>
+
+    <Button
+        android:id="@+id/btnVerify"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_below="@id/layoutOtp"
+        android:layout_marginTop="32dp"
+        android:background="@drawable/bg_button_primary"
+        android:text="Verify"
+        android:textColor="@color/white"
+        android:textSize="16sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvResendOtp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/btnVerify"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="24dp"
+        android:text="Resend OTP"
+        android:textColor="@color/primary_green"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+
+    <ProgressBar
+        android:id="@+id/progressBar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/tvResendOtp"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="24dp"
+        android:visibility="gone" />
+
+</RelativeLayout>

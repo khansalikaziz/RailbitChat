@@ -1,0 +1,75 @@
+package com.railbit.railbitchat.utils;
+
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+public class SharedPrefsManager {
+
+    private static SharedPrefsManager instance;
+    private SharedPreferences sharedPreferences;
+    private SharedPreferences.Editor editor;
+
+    private SharedPrefsManager(Context context) {
+        sharedPreferences = context.getSharedPreferences(Constants.PREF_NAME, Context.MODE_PRIVATE);
+        editor = sharedPreferences.edit();
+    }
+
+    public static synchronized SharedPrefsManager getInstance(Context context) {
+        if (instance == null) {
+            instance = new SharedPrefsManager(context.getApplicationContext());
+        }
+        return instance;
+    }
+
+    // Token Management
+    public void saveToken(String token) {
+        editor.putString(Constants.KEY_TOKEN, token);
+        editor.apply();
+    }
+
+    public String getToken() {
+        return sharedPreferences.getString(Constants.KEY_TOKEN, null);
+    }
+
+    // User Data Management
+    public void saveUserData(Long userId, String name, String phone, String email, String profile) {
+        editor.putLong(Constants.KEY_USER_ID, userId);
+        editor.putString(Constants.KEY_USER_NAME, name);
+        editor.putString(Constants.KEY_USER_PHONE, phone);
+        editor.putString(Constants.KEY_USER_EMAIL, email);
+        editor.putString(Constants.KEY_USER_PROFILE, profile);
+        editor.putBoolean(Constants.KEY_IS_LOGGED_IN, true);
+        editor.apply();
+    }
+
+    public Long getUserId() {
+        return sharedPreferences.getLong(Constants.KEY_USER_ID, -1);
+    }
+
+    public String getUserName() {
+        return sharedPreferences.getString(Constants.KEY_USER_NAME, "");
+    }
+
+    public String getUserPhone() {
+        return sharedPreferences.getString(Constants.KEY_USER_PHONE, "");
+    }
+
+    public String getUserEmail() {
+        return sharedPreferences.getString(Constants.KEY_USER_EMAIL, "");
+    }
+
+    public String getUserProfile() {
+        return sharedPreferences.getString(Constants.KEY_USER_PROFILE, "");
+    }
+
+    public boolean isLoggedIn() {
+        return sharedPreferences.getBoolean(Constants.KEY_IS_LOGGED_IN, false);
+    }
+
+    // Clear all data
+    public void clearData() {
+        editor.clear();
+        editor.apply();
+    }
+}

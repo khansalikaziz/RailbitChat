@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">WhatsApp</string>
+    <string name="new_chat">New Chat</string>
+    <string name="add_photo">Add Photo</string>
+</resources>
