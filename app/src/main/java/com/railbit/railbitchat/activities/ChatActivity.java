@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
+import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -348,6 +349,7 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
             @Override
             public void onFailure(Call<Map<String, String>> call, Throwable t) {
                 progressBar.setVisibility(View.GONE);
+                Log.e("Error : ",t.getMessage());
                 Toast.makeText(context, "Upload failed", Toast.LENGTH_SHORT).show();
             }
         });

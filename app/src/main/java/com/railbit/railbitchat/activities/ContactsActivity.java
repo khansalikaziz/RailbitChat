@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.database.Cursor;
 import android.os.Bundle;
 import android.provider.ContactsContract;
+import android.util.Log;
 import android.view.MenuItem;
 import android.widget.ProgressBar;
 import android.widget.Toast;
@@ -116,10 +117,23 @@ public class ContactsActivity extends AppCompatActivity implements ContactsAdapt
             while (cursor.moveToNext()) {
                 int phoneIndex = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER);
                 if (phoneIndex != -1) {
-                    String phone = cursor.getString(phoneIndex);
-                    phoneNumbers.add(phone.replaceAll("[^0-9+]", ""));
+                    String phone = cursor.getString(phoneIndex)
+                            .replaceAll("[^0-9]", ""); // keep only digits
+
+                    // Ensure country code (assuming India +91)
+                    if (phone.length() == 10) {
+                        phone = "+91" + phone;
+                    } else if (!phone.startsWith("+")) {
+                        phone = "+" + phone;
+                    }
+
+                    if (!phoneNumbers.contains(phone)) { // Avoid duplicates
+                        phoneNumbers.add(phone);
+                    }
                 }
             }
+            Log.d("Data", "Normalized Phones: " + phoneNumbers);
+
             cursor.close();
         }
 

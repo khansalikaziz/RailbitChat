@@ -1,48 +1,49 @@
 package com.railbit.railbitchat.activities;
 
+import android.Manifest;
+import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.MediaStore;
-import android.util.Base64;
-import android.widget.Button;
-import android.widget.EditText;
-import android.widget.ImageView;
-import android.widget.ProgressBar;
-import android.widget.Toast;
+import android.util.Log;
+import android.widget.*;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import com.bumptech.glide.Glide;
 import com.railbit.railbitchat.R;
 import com.railbit.railbitchat.api.ApiClient;
 import com.railbit.railbitchat.api.ApiService;
+import com.railbit.railbitchat.models.RegisterRequest;
 import com.railbit.railbitchat.models.User;
-import com.railbit.railbitchat.utils.PermissionUtils;
 import com.railbit.railbitchat.utils.SharedPrefsManager;
-import com.railbit.railbitchat.utils.UriUtils;
-
 import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.util.HashMap;
-import java.util.Map;
-import okhttp3.MediaType;
-import okhttp3.MultipartBody;
-import okhttp3.RequestBody;
+import java.io.IOException;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
 public class ProfileSetupActivity extends AppCompatActivity {
 
+    private static final int PERMISSION_REQUEST_CODE = 101;
+
     private ImageView ivProfile;
     private EditText etName, etEmail;
     private Button btnComplete;
     private ProgressBar progressBar;
+
+    private Uri profileImageUri;
     private String phoneNumber;
     private String profilePictureBase64 = "";
-    private Uri profileImageUri;
+
     private ApiService apiService;
 
     private ActivityResultLauncher<Intent> galleryPickerLauncher;
@@ -66,44 +67,7 @@ public class ProfileSetupActivity extends AppCompatActivity {
         etEmail = findViewById(R.id.etEmail);
         btnComplete = findViewById(R.id.btnComplete);
         progressBar = findViewById(R.id.progressBar);
-
         apiService = ApiClient.getApiService(this);
-    }
-
-    private void setupActivityResultLaunchers() {
-        galleryPickerLauncher = registerForActivityResult(
-                new ActivityResultContracts.StartActivityForResult(),
-                result -> {
-                    if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                        profileImageUri = result.getData().getData();
-                        if (profileImageUri != null) {
-                            Glide.with(this)
-                                    .load(profileImageUri)
-                                    .circleCrop()
-                                    .into(ivProfile);
-                            convertImageToBase64(profileImageUri);
-                        }
-                    }
-                }
-        );
-
-        cameraPickerLauncher = registerForActivityResult(
-                new ActivityResultContracts.StartActivityForResult(),
-                result -> {
-                    if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                        Bitmap bitmap = (Bitmap) result.getData().getExtras().get("data");
-                        if (bitmap != null) {
-                            // Save bitmap to Uri
-                            profileImageUri = UriUtils.getImageUri(this, bitmap); // You will need a helper function like this below
-                            Glide.with(this)
-                                    .load(profileImageUri)
-                                    .circleCrop()
-                                    .into(ivProfile);
-                            convertImageToBase64(profileImageUri);
-                        }
-                    }
-                }
-        );
     }
 
     private void setupListeners() {
@@ -111,17 +75,44 @@ public class ProfileSetupActivity extends AppCompatActivity {
         btnComplete.setOnClickListener(v -> completeProfile());
     }
 
-    private void selectProfileImage() {
-        if (!PermissionUtils.checkCameraPermission(this) ||
-                !PermissionUtils.checkStoragePermission(this)) {
-            PermissionUtils.requestCameraPermission(this);
-            PermissionUtils.requestStoragePermission(this);
-            return;
-        }
+    /** ---------------------------------
+     * Image Picker + Camera Launchers
+     * --------------------------------- */
+    private void setupActivityResultLaunchers() {
+        galleryPickerLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(),
+                result -> {
+                    if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
+                        profileImageUri = result.getData().getData();
+                        if (profileImageUri != null) {
+                            displayImage(profileImageUri);
+                            convertImageToBase64(profileImageUri);
+                        }
+                    }
+                });
 
-        // Show simple chooser between camera and gallery
+        cameraPickerLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(),
+                result -> {
+                    if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
+                        Bitmap bitmap = (Bitmap) result.getData().getExtras().get("data");
+                        if (bitmap != null) {
+                            profileImageUri = getImageUri(bitmap);
+                            displayImage(profileImageUri);
+                            convertBitmapToBase64(bitmap);
+                        }
+                    }
+                });
+    }
+
+    /** ---------------------------------
+     * Image Selection Flow
+     * --------------------------------- */
+    private void selectProfileImage() {
+        if (!checkAndRequestPermissions()) return;
+
         String[] options = {"Camera", "Gallery"};
-        new androidx.appcompat.app.AlertDialog.Builder(this)
+        new AlertDialog.Builder(this)
                 .setTitle("Select Image Source")
                 .setItems(options, (dialog, which) -> {
                     if (which == 0) openCamera();
@@ -131,28 +122,96 @@ public class ProfileSetupActivity extends AppCompatActivity {
     }
 
     private void openGallery() {
-        Intent galleryIntent = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
-        galleryIntent.setType("image/*");
-        galleryPickerLauncher.launch(galleryIntent);
+        Intent intent = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
+        intent.setType("image/*");
+        galleryPickerLauncher.launch(intent);
     }
 
     private void openCamera() {
-        Intent cameraIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-        cameraPickerLauncher.launch(cameraIntent);
+        Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+        cameraPickerLauncher.launch(intent);
     }
 
-    private void convertImageToBase64(Uri imageUri) {
+    /** ---------------------------------
+     * Permission Handling
+     * --------------------------------- */
+    private boolean checkAndRequestPermissions() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            // Android 13+
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED ||
+                    ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES) != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(this,
+                        new String[]{Manifest.permission.CAMERA, Manifest.permission.READ_MEDIA_IMAGES},
+                        PERMISSION_REQUEST_CODE);
+                return false;
+            }
+        } else {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED ||
+                    ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED ||
+                    ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(this,
+                        new String[]{Manifest.permission.CAMERA,
+                                Manifest.permission.READ_EXTERNAL_STORAGE,
+                                Manifest.permission.WRITE_EXTERNAL_STORAGE},
+                        PERMISSION_REQUEST_CODE);
+                return false;
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode,
+                                           @NonNull String[] permissions,
+                                           @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == PERMISSION_REQUEST_CODE) {
+            boolean allGranted = true;
+            for (int res : grantResults) {
+                if (res != PackageManager.PERMISSION_GRANTED) {
+                    allGranted = false;
+                    break;
+                }
+            }
+            if (!allGranted) {
+                Toast.makeText(this, "Permissions are required to continue", Toast.LENGTH_SHORT).show();
+            } else {
+                selectProfileImage();
+            }
+        }
+    }
+
+    /** ---------------------------------
+     * Image Conversion Helpers
+     * --------------------------------- */
+    private void convertImageToBase64(Uri uri) {
         try {
-            Bitmap bitmap = MediaStore.Images.Media.getBitmap(getContentResolver(), imageUri);
-            ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 80, byteArrayOutputStream);
-            byte[] byteArray = byteArrayOutputStream.toByteArray();
-            profilePictureBase64 = android.util.Base64.encodeToString(byteArray, android.util.Base64.DEFAULT);
-        } catch (Exception e) {
+            Bitmap bitmap = MediaStore.Images.Media.getBitmap(getContentResolver(), uri);
+            convertBitmapToBase64(bitmap);
+        } catch (IOException e) {
             e.printStackTrace();
         }
     }
 
+    private void convertBitmapToBase64(Bitmap bitmap) {
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 80, baos);
+        byte[] imageBytes = baos.toByteArray();
+        profilePictureBase64 = android.util.Base64.encodeToString(imageBytes, android.util.Base64.NO_WRAP);
+    }
+
+    private Uri getImageUri(Bitmap bitmap) {
+        String path = MediaStore.Images.Media.insertImage(getContentResolver(), bitmap, "profile", null);
+        return Uri.parse(path);
+    }
+
+    private void displayImage(Uri uri) {
+        Glide.with(this).load(uri).circleCrop().into(ivProfile);
+    }
+
+    /** ---------------------------------
+     * Register User Logic
+     * --------------------------------- */
     private void completeProfile() {
         String name = etName.getText().toString().trim();
         String email = etEmail.getText().toString().trim();
@@ -164,35 +223,12 @@ public class ProfileSetupActivity extends AppCompatActivity {
         }
 
         showLoading();
-
-        if (profileImageUri != null) {
-            uploadProfilePicture(name, email);
-        } else {
-            registerUser(name, email, "");
-        }
-    }
-
-    private void uploadProfilePicture(String name, String email) {
-        try {
-            File file = new File(profileImageUri.getPath());
-            RequestBody requestFile = RequestBody.create(MediaType.parse("image/*"), file);
-            MultipartBody.Part body = MultipartBody.Part.createFormData("file", file.getName(), requestFile);
-
-            // Upload file logic here (depending on your backend)
-            // For now, proceed with Base64 upload
-            registerUser(name, email, profilePictureBase64);
-        } catch (Exception e) {
-            e.printStackTrace();
-            registerUser(name, email, "");
-        }
+        registerUser(name, email, profilePictureBase64);
     }
 
     private void registerUser(String name, String email, String profilePicture) {
-        Map<String, String> request = new HashMap<>();
-        request.put("phoneNumber", phoneNumber);
-        request.put("name", name);
-        request.put("email", email);
-        request.put("profilePicture", profilePicture);
+        RegisterRequest request = new RegisterRequest(phoneNumber, name, email, profilePicture);
+        Log.d("ProfileSetup", "Registering: " + name + ", " + email + ", " + phoneNumber);
 
         apiService.register(request).enqueue(new Callback<ApiService.AuthResponse>() {
             @Override
@@ -202,9 +238,9 @@ public class ProfileSetupActivity extends AppCompatActivity {
                     ApiService.AuthResponse authResponse = response.body();
                     User user = authResponse.getUser();
 
-                    SharedPrefsManager prefsManager = SharedPrefsManager.getInstance(ProfileSetupActivity.this);
-                    prefsManager.saveToken(authResponse.getToken());
-                    prefsManager.saveUserData(
+                    SharedPrefsManager prefs = SharedPrefsManager.getInstance(ProfileSetupActivity.this);
+                    prefs.saveToken(authResponse.getToken());
+                    prefs.saveUserData(
                             user.getId(),
                             user.getName(),
                             user.getPhoneNumber(),
@@ -212,12 +248,10 @@ public class ProfileSetupActivity extends AppCompatActivity {
                             user.getProfilePicture()
                     );
 
-                    Toast.makeText(ProfileSetupActivity.this, "Profile created successfully", Toast.LENGTH_SHORT).show();
-
+                    Toast.makeText(ProfileSetupActivity.this, "Profile created successfully!", Toast.LENGTH_SHORT).show();
                     Intent intent = new Intent(ProfileSetupActivity.this, MainActivity.class);
                     intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                     startActivity(intent);
-                    finish();
                 } else {
                     Toast.makeText(ProfileSetupActivity.this, "Failed to create profile", Toast.LENGTH_SHORT).show();
                 }
@@ -231,6 +265,9 @@ public class ProfileSetupActivity extends AppCompatActivity {
         });
     }
 
+    /** ---------------------------------
+     * Loading Helpers
+     * --------------------------------- */
     private void showLoading() {
         progressBar.setVisibility(android.view.View.VISIBLE);
         btnComplete.setEnabled(false);

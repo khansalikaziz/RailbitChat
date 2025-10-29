@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
@@ -17,6 +18,7 @@ import com.railbit.railbitchat.R;
 import com.railbit.railbitchat.api.ApiClient;
 import com.railbit.railbitchat.api.ApiService;
 import com.railbit.railbitchat.models.User;
+import com.railbit.railbitchat.response.OtpResponse;
 import com.railbit.railbitchat.utils.SharedPrefsManager;
 import java.util.HashMap;
 import java.util.Map;
@@ -114,6 +116,7 @@ public class OtpVerificationActivity extends AppCompatActivity {
         Map<String, String> request = new HashMap<>();
         request.put("phoneNumber", phoneNumber);
         request.put("otp", otp);
+        Log.d("OTP,PHone",String.valueOf(otp)+","+phoneNumber);
 
         apiService.verifyOtp(request).enqueue(new Callback<ApiService.AuthResponse>() {
             @Override
@@ -150,6 +153,7 @@ public class OtpVerificationActivity extends AppCompatActivity {
                     }
                     finish();
                 } else {
+                    
                     Toast.makeText(OtpVerificationActivity.this, "Invalid OTP", Toast.LENGTH_SHORT).show();
                     clearOtpFields();
                 }
@@ -167,18 +171,20 @@ public class OtpVerificationActivity extends AppCompatActivity {
         Map<String, String> request = new HashMap<>();
         request.put("phoneNumber", phoneNumber);
 
-        apiService.sendOtp(request).enqueue(new Callback<Map<String, String>>() {
+        apiService.sendOtp(request).enqueue(new Callback<OtpResponse>() {
             @Override
-            public void onResponse(Call<Map<String, String>> call, Response<Map<String, String>> response) {
+            public void onResponse(Call<OtpResponse> call, Response<OtpResponse> response) {   hideLoading();
                 if (response.isSuccessful()) {
                     Toast.makeText(OtpVerificationActivity.this, "OTP resent successfully", Toast.LENGTH_SHORT).show();
                 }
             }
 
             @Override
-            public void onFailure(Call<Map<String, String>> call, Throwable t) {
+            public void onFailure(Call<OtpResponse> call, Throwable t) {
                 Toast.makeText(OtpVerificationActivity.this, "Failed to resend OTP", Toast.LENGTH_SHORT).show();
+
             }
+
         });
     }
 

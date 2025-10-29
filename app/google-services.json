@@ -1,0 +1,67 @@
+{
+  "project_info": {
+    "project_number": "624925894677",
+    "project_id": "chatapp-2a0aa",
+    "storage_bucket": "chatapp-2a0aa.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:624925894677:android:1de7f03ed27a90d734061c",
+        "android_client_info": {
+          "package_name": "co.tinode.tindroid"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC6Zp-xDXypNCcd03x25CA8t4MFseEI9GE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:624925894677:android:bb96cbebd96fbed334061c",
+        "android_client_info": {
+          "package_name": "co.tinode.tindroidx"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC6Zp-xDXypNCcd03x25CA8t4MFseEI9GE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:624925894677:android:cfe3e44c75db8abc34061c",
+        "android_client_info": {
+          "package_name": "com.railbit.railbitchat"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC6Zp-xDXypNCcd03x25CA8t4MFseEI9GE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

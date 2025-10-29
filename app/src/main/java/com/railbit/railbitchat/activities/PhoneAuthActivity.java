@@ -3,6 +3,7 @@ package com.railbit.railbitchat.activities;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
@@ -13,6 +14,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.railbit.railbitchat.R;
 import com.railbit.railbitchat.api.ApiClient;
 import com.railbit.railbitchat.api.ApiService;
+import com.railbit.railbitchat.response.OtpResponse;
+
 import java.util.HashMap;
 import java.util.Map;
 import retrofit2.Call;
@@ -74,10 +77,9 @@ public class PhoneAuthActivity extends AppCompatActivity {
         Map<String, String> request = new HashMap<>();
         request.put("phoneNumber", fullPhoneNumber);
 
-        apiService.sendOtp(request).enqueue(new Callback<Map<String, String>>() {
+        apiService.sendOtp(request).enqueue(new Callback<OtpResponse>() {
             @Override
-            public void onResponse(Call<Map<String, String>> call, Response<Map<String, String>> response) {
-                hideLoading();
+            public void onResponse(Call<OtpResponse> call, Response<OtpResponse> response) {   hideLoading();
                 if (response.isSuccessful()) {
                     Toast.makeText(PhoneAuthActivity.this, "OTP sent successfully", Toast.LENGTH_SHORT).show();
 
@@ -90,10 +92,13 @@ public class PhoneAuthActivity extends AppCompatActivity {
             }
 
             @Override
-            public void onFailure(Call<Map<String, String>> call, Throwable t) {
+            public void onFailure(Call<OtpResponse> call, Throwable t) {
                 hideLoading();
+                Log.e("Error : ",t.getMessage());
                 Toast.makeText(PhoneAuthActivity.this, "Error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
             }
+
+
         });
     }
 

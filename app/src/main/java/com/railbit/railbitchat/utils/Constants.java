@@ -3,8 +3,11 @@ package com.railbit.railbitchat.utils;
 public class Constants {
 
     // Base URLs - Replace with your actual server URL
-    public static final String BASE_URL = "http://192.168.1.100:8080/";
-    public static final String WS_URL = "ws://192.168.1.100:8080/ws";
+    public static final String BASE_URL = "http://192.168.1.132:8080/";
+    public static final String BASE_URL_ONE = "http://192.168.1.132:8080";
+    public static final String WS_URL = "ws://192.168.1.132:8080/ws/websocket";
+//    public static final String WS_URL = "ws://192.168.1.132:8080/ws/websocket";
+
 
     // API Endpoints
     public static final String API_AUTH = "api/auth/";

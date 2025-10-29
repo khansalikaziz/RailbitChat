@@ -2,6 +2,8 @@ package com.railbit.railbitchat.api;
 
 
 import com.railbit.railbitchat.models.*;
+import com.railbit.railbitchat.response.OtpResponse;
+
 import java.util.List;
 import java.util.Map;
 
@@ -13,14 +15,21 @@ import retrofit2.http.*;
 public interface ApiService {
 
     // ============ AUTH APIs ============
-    @POST("api/auth/send-otp")
-    Call<Map<String, String>> sendOtp(@Body Map<String, String> request);
+
+
+    @POST("/api/auth/send-otp")
+    Call<OtpResponse> sendOtp(@Body Map<String, String> request);
+
 
     @POST("api/auth/verify-otp")
     Call<AuthResponse> verifyOtp(@Body Map<String, String> request);
 
+//    @POST("api/auth/register")
+//    Call<AuthResponse> register(@Body Map<String, String> request);
+
     @POST("api/auth/register")
-    Call<AuthResponse> register(@Body Map<String, String> request);
+    Call<AuthResponse> register(@Body RegisterRequest request);
+
 
     // ============ USER APIs ============
     @GET("api/users/me")

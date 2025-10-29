@@ -1,6 +1,7 @@
 package com.railbit.railbitchat.adapters;
 
 import android.content.Context;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -11,6 +12,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.railbit.railbitchat.R;
 import com.railbit.railbitchat.models.Message;
+import com.railbit.railbitchat.utils.Constants;
 import com.railbit.railbitchat.utils.DateTimeUtils;
 import com.railbit.railbitchat.utils.SharedPrefsManager;
 import java.util.List;
@@ -76,16 +78,18 @@ public class MessagesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
                 holder.tvMessage.setVisibility(View.GONE);
                 holder.ivMedia.setVisibility(View.VISIBLE);
                 holder.layoutDocument.setVisibility(View.GONE);
-                Glide.with(context).load(message.getMediaUrl()).into(holder.ivMedia);
+
+                Glide.with(context).load(Constants.BASE_URL_ONE +message.getMediaUrl()).into(holder.ivMedia);
                 break;
 
             case VIDEO:
                 holder.tvMessage.setVisibility(View.GONE);
                 holder.ivMedia.setVisibility(View.VISIBLE);
                 holder.layoutDocument.setVisibility(View.GONE);
-                if (message.getThumbnailUrl() != null) {
-                    Glide.with(context).load(message.getThumbnailUrl()).into(holder.ivMedia);
+                if (message.getMediaUrl() != null) {
+                    Glide.with(context).load(Constants.BASE_URL_ONE+message.getMediaUrl()).into(holder.ivMedia);
                 }
+
                 holder.ivPlayButton.setVisibility(View.VISIBLE);
                 break;
 
@@ -134,15 +138,17 @@ public class MessagesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
                 holder.tvMessage.setVisibility(View.GONE);
                 holder.ivMedia.setVisibility(View.VISIBLE);
                 holder.layoutDocument.setVisibility(View.GONE);
-                Glide.with(context).load(message.getMediaUrl()).into(holder.ivMedia);
+//                Glide.with(context).load(message.getMediaUrl()).into(holder.ivMedia);
+                Glide.with(context).load(Constants.BASE_URL_ONE +message.getMediaUrl()).into(holder.ivMedia);
+
                 break;
 
             case VIDEO:
                 holder.tvMessage.setVisibility(View.GONE);
                 holder.ivMedia.setVisibility(View.VISIBLE);
                 holder.layoutDocument.setVisibility(View.GONE);
-                if (message.getThumbnailUrl() != null) {
-                    Glide.with(context).load(message.getThumbnailUrl()).into(holder.ivMedia);
+                if (message.getMediaUrl() != null) {
+                    Glide.with(context).load(Constants.BASE_URL_ONE+message.getMediaUrl()).into(holder.ivMedia);
                 }
                 holder.ivPlayButton.setVisibility(View.VISIBLE);
                 break;
