@@ -30,6 +30,7 @@ import androidx.core.content.ContextCompat;
 import com.bumptech.glide.Glide;
 import com.railbit.railbitchat.R;
 import com.railbit.railbitchat.models.SignalingMessage;
+import com.railbit.railbitchat.utils.SharedPrefsManager;
 import com.railbit.railbitchat.webrtc.SignalingClient;
 import com.railbit.railbitchat.webrtc.WebRTCClient;
 import com.railbit.railbitchat.webrtc.WebRTCManager;
@@ -111,8 +112,7 @@ public class VideoCallActivity extends AppCompatActivity {
 
         setContentView(R.layout.activity_video_call);
 
-        SharedPreferences prefs = getSharedPreferences("user_prefs", MODE_PRIVATE);
-        userId = prefs.getLong("USER_ID", -1);
+        userId = SharedPrefsManager.getInstance(getApplicationContext()).getUserId();;
 
         receiverId = getIntent().getLongExtra("RECEIVER_ID", -1);
         receiverName = getIntent().getStringExtra("RECEIVER_NAME");

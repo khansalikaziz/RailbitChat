@@ -1,9 +1,13 @@
 package com.railbit.railbitchat.activities;
 
+import android.Manifest;
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.util.Log;
@@ -18,6 +22,8 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
@@ -28,11 +34,15 @@ import com.railbit.railbitchat.api.ApiService;
 import com.railbit.railbitchat.api.WebSocketClient;
 import com.railbit.railbitchat.models.Chat;
 import com.railbit.railbitchat.models.Message;
+import com.railbit.railbitchat.services.SignalingForegroundService;
 import com.railbit.railbitchat.utils.Constants;
 import com.railbit.railbitchat.utils.DateTimeUtils;
 import com.railbit.railbitchat.utils.FileUtils;
 import com.railbit.railbitchat.utils.PermissionUtils;
 import com.railbit.railbitchat.utils.SharedPrefsManager;
+import com.railbit.railbitchat.webrtc.SignalingClient;
+import com.railbit.railbitchat.webrtc.WebRTCManager;
+
 import de.hdodenhof.circleimageview.CircleImageView;
 import java.io.File;
 import java.util.ArrayList;
@@ -68,6 +78,12 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
     private String lastSeen;
     private Activity activity;
 
+    private static String TAG ="ChatActivity";
+
+    private static final int NOTIFICATION_PERMISSION_CODE = 100;
+
+    private Long currentUserId;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -82,6 +98,78 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
         setupListeners();
         loadMessages();
         subscribeToChat();
+
+        currentUserId = SharedPrefsManager.getInstance(context).getUserId();
+
+        if (!isServiceRunning(SignalingForegroundService.class)) {
+            Intent serviceIntent = new Intent(this, SignalingForegroundService.class);
+            serviceIntent.putExtra("USER_ID", currentUserId);
+
+            ContextCompat.startForegroundService(this, serviceIntent);
+            Log.d(TAG, "✅ Started SignalingForegroundService");
+        } else {
+            Log.d(TAG, "✅ SignalingForegroundService already running");
+        }
+
+        checkNotificationPermission();
+        observeSignalingState();
+    }
+
+    private void startVideoCall() {
+        VideoCallActivity.start(this, receiverId, receiverName, null, "VIDEO", false);
+    }
+
+    private void startAudioCall() {
+        VideoCallActivity.start(this, receiverId, receiverName, null, "AUDIO", false);
+    }
+
+    private void openCallHistory() {
+//        Intent intent = new Intent(this, CallHistoryActivity.class);
+//        startActivity(intent);
+    }
+
+    private void observeSignalingState() {
+        SignalingClient signalingClient = WebRTCManager.getInstance().getSignalingClient();
+        if (signalingClient != null) {
+            boolean isConnected = signalingClient.isConnected();
+            Log.d(TAG, "Signaling state: " + (isConnected ? "Connected" : "Disconnected"));
+            runOnUiThread(() -> updateConnectionUI(isConnected));
+        } else {
+            Log.w(TAG, "SignalingClient not ready yet");
+            updateConnectionUI(false);
+        }
+    }
+
+    private void updateConnectionUI(boolean connected) {
+        if (connected) {
+            Toast.makeText(getApplicationContext(),"● Online (User " + currentUserId + ")",Toast.LENGTH_LONG).show();
+        } else {;
+            Toast.makeText(getApplicationContext(),"● Offline (User " + currentUserId + ")",Toast.LENGTH_LONG).show();
+
+        }
+    }
+
+    private void checkNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(this,
+                        new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                        NOTIFICATION_PERMISSION_CODE);
+            }
+        }
+    }
+
+    private boolean isServiceRunning(Class<?> serviceClass) {
+        ActivityManager manager = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+        if (manager == null) return false;
+
+        for (ActivityManager.RunningServiceInfo service : manager.getRunningServices(Integer.MAX_VALUE)) {
+            if (serviceClass.getName().equals(service.service.getClassName())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void getIntentData() {
@@ -396,10 +484,12 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
             activity.onBackPressed();
             return true;
         } else if (id == R.id.action_voice_call) {
-            startCall(Constants.CALL_AUDIO);
+//            startCall(Constants.CALL_AUDIO);
+            startAudioCall();
             return true;
         } else if (id == R.id.action_video_call) {
-            startCall(Constants.CALL_VIDEO);
+//            startCall(Constants.CALL_VIDEO);
+            startVideoCall();
             return true;
         }
 
@@ -414,5 +504,23 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
         intent.putExtra("receiverProfile", receiverProfile);
         intent.putExtra("isOutgoing", true);
         activity.startActivity(intent);
+    }
+
+    private void checkServiceStatus() {
+        boolean isRunning = isServiceRunning(SignalingForegroundService.class);
+        Log.d(TAG, "SignalingForegroundService running: " + isRunning);
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        // Don't disconnect - service keeps it alive
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        checkServiceStatus();
+        observeSignalingState(); // ✅ Refresh state
     }
 }
