@@ -88,7 +88,7 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
         chatId = activity.getIntent().getLongExtra("chatId", -1);
         receiverId = activity.getIntent().getLongExtra("userId", -1);
         receiverName = activity.getIntent().getStringExtra("userName");
-        receiverProfile = activity.getIntent().getStringExtra("userProfile");
+//        receiverProfile = activity.getIntent().getStringExtra("userProfile");
         isOnline = activity.getIntent().getBooleanExtra("isOnline", false);
         lastSeen = activity.getIntent().getStringExtra("lastSeen");
     }

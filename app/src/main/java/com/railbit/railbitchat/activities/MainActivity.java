@@ -83,10 +83,10 @@ public class MainActivity extends AppCompatActivity {
         int id = item.getItemId();
 
         if (id == R.id.action_new_group) {
-            // Open new group activity
-            Toast.makeText(this, "New Group", Toast.LENGTH_SHORT).show();
+            startActivityForResult(new Intent(this, CreateGroupActivity.class), 100);
+
             return true;
-        } else if (id == R.id.action_new_chat) {
+        }else if (id == R.id.action_new_chat) {
             // Open contacts activity
             startActivity(new Intent(this, ContactsActivity.class));
             return true;
@@ -108,4 +108,5 @@ public class MainActivity extends AppCompatActivity {
         super.onDestroy();
         WebSocketClient.getInstance().disconnect();
     }
+
 }

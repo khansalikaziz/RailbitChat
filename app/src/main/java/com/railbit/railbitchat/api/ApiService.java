@@ -3,6 +3,7 @@ package com.railbit.railbitchat.api;
 
 import com.railbit.railbitchat.models.*;
 import com.railbit.railbitchat.response.OtpResponse;
+import com.railbit.railbitchat.response.UploadResponse;
 
 import java.util.List;
 import java.util.Map;
@@ -93,18 +94,12 @@ public interface ApiService {
     @GET("api/messages/chat/{chatId}")
     Call<List<Message>> getChatMessages(@Path("chatId") Long chatId);
 
-    @GET("api/messages/group/{groupId}")
-    Call<List<Message>> getGroupMessages(@Path("groupId") Long groupId);
+
 
     @DELETE("api/messages/{messageId}")
     Call<Void> deleteMessage(@Path("messageId") Long messageId);
 
-    // ============ GROUP APIs ============
-    @POST("api/groups")
-    Call<Group> createGroup(
-            @Body Group group,
-            @Query("creatorId") Long creatorId
-    );
+
 
     @GET("api/groups/user/{userId}")
     Call<List<Group>> getUserGroups(@Path("userId") Long userId);
@@ -131,17 +126,6 @@ public interface ApiService {
             @Query("userId") Long userId
     );
 
-    @DELETE("api/groups/{groupId}/members/{userId}")
-    Call<Void> removeMember(
-            @Path("groupId") Long groupId,
-            @Path("userId") Long userId
-    );
-
-    @POST("api/groups/{groupId}/admins/{userId}")
-    Call<Void> makeAdmin(
-            @Path("groupId") Long groupId,
-            @Path("userId") Long userId
-    );
 
     @DELETE("api/groups/{groupId}")
     Call<Void> deleteGroup(@Path("groupId") Long groupId);
@@ -155,6 +139,29 @@ public interface ApiService {
             @Path("callId") Long callId,
             @Query("status") String status
     );
+
+    @POST("api/groups")
+    Call<Group> createGroup(@Body Group group, @Query("creatorId") Long creatorId);
+
+    @GET("api/groups/{groupId}/members")
+    Call<List<User>> getGroupMembers(@Path("groupId") Long groupId);
+
+    @POST("api/groups/{groupId}/members/{memberId}/remove")
+    Call<Void> removeMember(@Path("groupId") Long groupId, @Path("memberId") Long memberId);
+
+    @POST("api/groups/{groupId}/members/{memberId}/makeAdmin")
+    Call<Void> makeAdmin(@Path("groupId") Long groupId, @Path("memberId") Long memberId);
+
+    @POST("api/groups/{groupId}/members/{memberId}/removeAdmin")
+    Call<Void> removeAdmin(@Path("groupId") Long groupId, @Path("memberId") Long memberId);
+
+    @GET("api/groups/{groupId}/messages")
+    Call<List<Message>> getGroupMessages(@Path("groupId") Long groupId);
+
+    @Multipart
+    @POST("api/app/upload")
+    Call<UploadResponse> uploadDocument(@Part MultipartBody.Part file);
+
 
     // Auth Response Model
     class AuthResponse {

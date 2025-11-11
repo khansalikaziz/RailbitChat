@@ -36,6 +36,11 @@ public class ContactsAdapter extends RecyclerView.Adapter<ContactsAdapter.Contac
         return new ContactViewHolder(view);
     }
 
+    public void setSelectedMembers(List<User> selectedMembers) {
+        this.contactList = selectedMembers;
+        notifyDataSetChanged();
+    }
+
     @Override
     public void onBindViewHolder(@NonNull ContactViewHolder holder, int position) {
         User user = contactList.get(position);

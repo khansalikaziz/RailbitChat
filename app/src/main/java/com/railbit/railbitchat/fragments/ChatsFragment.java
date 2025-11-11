@@ -101,7 +101,7 @@ public class ChatsFragment extends Fragment implements ChatsAdapter.OnChatClickL
         intent.putExtra("chatId", chat.getId());
         intent.putExtra("userId", chat.getUserId());
         intent.putExtra("userName", chat.getUserName());
-        intent.putExtra("userProfile", chat.getUserProfilePicture());
+//        intent.putExtra("userProfile", chat.getUserProfilePicture());
         intent.putExtra("isOnline", chat.isOnline());
         intent.putExtra("lastSeen", chat.getLastSeen());
         startActivity(intent);

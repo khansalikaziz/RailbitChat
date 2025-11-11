@@ -2,6 +2,7 @@ package com.railbit.railbitchat.models;
 
 import com.google.gson.annotations.SerializedName;
 import java.io.Serializable;
+import java.util.Objects;
 
 public class User implements Serializable {
 
@@ -13,6 +14,9 @@ public class User implements Serializable {
 
     @SerializedName("name")
     private String name;
+
+    @SerializedName("isAdmin")
+    private boolean isAdmin;
 
     @SerializedName("email")
     private String email;
@@ -29,7 +33,9 @@ public class User implements Serializable {
     @SerializedName("lastSeen")
     private String lastSeen;
 
-    // Constructors
+    @SerializedName("isSelected")
+    private Boolean isSelected = false;
+
     public User() {}
 
     public User(Long id, String phoneNumber, String name, String email,
@@ -42,9 +48,17 @@ public class User implements Serializable {
         this.about = about;
         this.isOnline = isOnline;
         this.lastSeen = lastSeen;
+        this.isSelected = false;
     }
 
-    // Getters and Setters
+    public void setSelected(Boolean selected) {
+        this.isSelected = selected;
+    }
+
+    public Boolean getSelected() {
+        return isSelected != null ? isSelected : false;
+    }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -68,4 +82,21 @@ public class User implements Serializable {
 
     public String getLastSeen() { return lastSeen; }
     public void setLastSeen(String lastSeen) { this.lastSeen = lastSeen; }
+
+    public boolean isAdmin() { return isAdmin; }
+    public void setAdmin(boolean admin) { isAdmin = admin; }
+
+    // ✅ Important for comparison in list.contains(), list.remove()
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        User user = (User) o;
+        return Objects.equals(id, user.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
+    }
 }
