@@ -160,7 +160,7 @@ public class CallHistoryAdapter extends RecyclerView.Adapter<CallHistoryAdapter.
     static class ViewHolder extends RecyclerView.ViewHolder {
         ImageView ivAvatar, ivCallIcon;
         TextView tvUsername, tvCallInfo, tvDuration, tvTimestamp;
-        ImageButton btnVideoCall, btnAudioCall;
+        ImageView btnVideoCall, btnAudioCall;
 
         public ViewHolder(@NonNull View itemView) {
             super(itemView);

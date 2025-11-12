@@ -131,8 +131,10 @@ public interface ApiService {
     Call<Void> deleteGroup(@Path("groupId") Long groupId);
 
     // ============ CALL APIs ============
+
+
     @GET("api/calls/history/{userId}")
-    Call<List<Calls>> getCallHistory(@Path("userId") Long userId);
+    Call<List<CallHistory>> getCallHistory(@Path("userId") Long userId);
 
     @POST("api/calls/{callId}/status")
     Call<Void> updateCallStatus(

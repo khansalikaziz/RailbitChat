@@ -57,7 +57,6 @@ import retrofit2.Response;
 
 public class ChatActivity extends AppCompatActivity implements WebSocketClient.MessageListener {
     private Context context;
-
     private Toolbar toolbar;
     private CircleImageView ivProfile;
     private TextView tvName, tvStatus;
@@ -114,15 +113,12 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
         checkNotificationPermission();
         observeSignalingState();
     }
-
     private void startVideoCall() {
         VideoCallActivity.start(this, receiverId, receiverName, null, "VIDEO", false);
     }
-
     private void startAudioCall() {
         VideoCallActivity.start(this, receiverId, receiverName, null, "AUDIO", false);
     }
-
     private void openCallHistory() {
 //        Intent intent = new Intent(this, CallHistoryActivity.class);
 //        startActivity(intent);
@@ -139,7 +135,6 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
             updateConnectionUI(false);
         }
     }
-
     private void updateConnectionUI(boolean connected) {
         if (connected) {
             Toast.makeText(getApplicationContext(),"● Online (User " + currentUserId + ")",Toast.LENGTH_LONG).show();
@@ -148,7 +143,6 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
 
         }
     }
-
     private void checkNotificationPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
@@ -159,7 +153,6 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
             }
         }
     }
-
     private boolean isServiceRunning(Class<?> serviceClass) {
         ActivityManager manager = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
         if (manager == null) return false;
@@ -171,7 +164,6 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
         }
         return false;
     }
-
     private void getIntentData() {
         chatId = activity.getIntent().getLongExtra("chatId", -1);
         receiverId = activity.getIntent().getLongExtra("userId", -1);
@@ -180,7 +172,6 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
         isOnline = activity.getIntent().getBooleanExtra("isOnline", false);
         lastSeen = activity.getIntent().getStringExtra("lastSeen");
     }
-
     private void initViews() {
         toolbar = findViewById(R.id.toolbar);
         ivProfile = findViewById(R.id.ivProfile);
@@ -195,7 +186,6 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
         apiService = ApiClient.getApiService(context);
         messageList = new ArrayList<>();
     }
-
     private void setupToolbar() {
         setSupportActionBar(toolbar);
         if (getSupportActionBar() != null) {
@@ -213,7 +203,6 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
                     .into(ivProfile);
         }
     }
-
     private void setupRecyclerView() {
         messagesAdapter = new MessagesAdapter(context, messageList);
         LinearLayoutManager layoutManager = new LinearLayoutManager(context);
@@ -221,7 +210,6 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
         recyclerView.setLayoutManager(layoutManager);
         recyclerView.setAdapter(messagesAdapter);
     }
-
     private void setupListeners() {
         ivSend.setOnClickListener(v -> sendTextMessage());
 
@@ -234,7 +222,6 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
             context.startActivity(intent);
         });
     }
-
     private void loadMessages() {
         if (chatId == -1) {
             createChat();
@@ -262,7 +249,6 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
             }
         });
     }
-
     private void createChat() {
         Long currentUserId = SharedPrefsManager.getInstance(context).getUserId();
 
@@ -281,13 +267,11 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
             }
         });
     }
-
     private void subscribeToChat() {
         if (chatId != -1) {
             WebSocketClient.getInstance().subscribeToChat(chatId, this);
         }
     }
-
     private void sendTextMessage() {
         String messageText = etMessage.getText().toString().trim();
 
@@ -312,7 +296,6 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
 
         etMessage.setText("");
     }
-
     private void showAttachmentOptions() {
         String[] options = {"Camera", "Gallery", "Document", "Audio", "Video"};
 
@@ -339,7 +322,6 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
                 });
         builder.show();
     }
-
     private void openCamera() {
         if (!PermissionUtils.checkCameraPermission(activity)) {
             PermissionUtils.requestCameraPermission(activity);
@@ -353,7 +335,6 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
             Toast.makeText(context, "No camera app found", Toast.LENGTH_SHORT).show();
         }
     }
-
     private void openGallery() {
         if (!PermissionUtils.checkStoragePermission(activity)) {
             PermissionUtils.requestStoragePermission(activity);
@@ -368,19 +349,16 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
             Toast.makeText(context, "No gallery app found", Toast.LENGTH_SHORT).show();
         }
     }
-
     private void openDocumentPicker() {
         Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
         intent.setType("*/*");
         activity.startActivityForResult(intent, Constants.REQUEST_DOCUMENT);
     }
-
     private void openAudioPicker() {
         Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
         intent.setType("audio/*");
         activity.startActivityForResult(intent, Constants.REQUEST_AUDIO);
     }
-
     private void openVideoPicker() {
         Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
         intent.setType("video/*");
