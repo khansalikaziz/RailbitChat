@@ -17,7 +17,8 @@ public interface ApiService {
 
     // ============ AUTH APIs ============
 
-
+    @GET("api/users/search")
+    Call<List<User>> searchUsers(@Query("query") String query);
     @POST("/api/auth/send-otp")
     Call<OtpResponse> sendOtp(@Body Map<String, String> request);
 

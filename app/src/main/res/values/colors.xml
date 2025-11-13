@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Primary Colors -->
-    <color name="primary_green">#075E54</color>
-    <color name="primary_green_dark">#054d44</color>
-    <color name="accent_green">#25D366</color>
-    <color name="online_green">#4CAF50</color>
+    <color name="primary_green">#1a1a2e</color>
+    <color name="primary_green_dark">#1a1a2e</color>
+    <color name="accent_green">#1a1a2e</color>
+    <color name="online_green">#1a1a2e</color>
 
     <!-- Background Colors -->
     <color name="white">#FFFFFF</color>

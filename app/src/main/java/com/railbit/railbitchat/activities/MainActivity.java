@@ -1,6 +1,5 @@
 package com.railbit.railbitchat.activities;
 
-
 import android.Manifest;
 import android.app.ActivityManager;
 import android.content.Context;
@@ -8,6 +7,8 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -39,11 +40,16 @@ public class MainActivity extends AppCompatActivity {
 
     private final String[] tabTitles = {"CHATS", "STATUS", "CALLS"};
 
+    // Add flag to prevent recursive calls
+
+    private Handler mainHandler;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
+        mainHandler = new Handler(Looper.getMainLooper());
         initViews();
         setupToolbar();
         setupViewPager();
@@ -65,34 +71,9 @@ public class MainActivity extends AppCompatActivity {
         connectWebSocket();
     }
 
-    private void updateConnectionUI(boolean connected) {
-        if (connected) {
-            Toast.makeText(getApplicationContext(),"● Online (User )",Toast.LENGTH_LONG).show();
-        } else {;
-            Toast.makeText(getApplicationContext(),"● Offline (User )",Toast.LENGTH_LONG).show();
-            SignalingClient signalingClient = WebRTCManager.getInstance().getSignalingClient();
-            if (signalingClient != null) {
-                boolean isConnected = signalingClient.isConnected();
-                Log.d("TAG", "Signaling state: " + (isConnected ? "Connected" : "Disconnected"));
-                runOnUiThread(() -> updateConnectionUI(isConnected));
-            } else {
-                Log.w("TAG", "SignalingClient not ready yet");
-//                updateConnectionUI(false);
-            }
 
-        }
-    }
-    private void observeSignalingState() {
-        SignalingClient signalingClient = WebRTCManager.getInstance().getSignalingClient();
-        if (signalingClient != null) {
-            boolean isConnected = signalingClient.isConnected();
-            Log.d("TAG", "Signaling state: " + (isConnected ? "Connected" : "Disconnected"));
-            runOnUiThread(() -> updateConnectionUI(isConnected));
-        } else {
-            Log.w("TAG", "SignalingClient not ready yet");
-            updateConnectionUI(false);
-        }
-    }
+
+
 
     private void checkNotificationPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -104,6 +85,22 @@ public class MainActivity extends AppCompatActivity {
             }
         }
     }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
+                                           @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == NOTIFICATION_PERMISSION_CODE) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                Log.d("TAG", "Notification permission granted");
+            } else {
+                Log.w("TAG", "Notification permission denied");
+                Toast.makeText(this, "Notification permission is required for chat features",
+                        Toast.LENGTH_LONG).show();
+            }
+        }
+    }
+
     private boolean isServiceRunning(Class<?> serviceClass) {
         ActivityManager manager = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
         if (manager == null) return false;
@@ -116,6 +113,28 @@ public class MainActivity extends AppCompatActivity {
         return false;
     }
 
+    private void observeSignalingState() {
+        SignalingClient signalingClient = WebRTCManager.getInstance().getSignalingClient();
+        if (signalingClient != null) {
+            boolean isConnected = signalingClient.isConnected();
+            Log.d("TAG", "Signaling state: " + (isConnected ? "Connected" : "Disconnected"));
+            runOnUiThread(() -> updateConnectionUI(isConnected));
+        } else {
+            Log.w("TAG", "SignalingClient not ready yet");
+            updateConnectionUI(false);
+        }
+    }
+
+    private void updateConnectionUI(boolean connected) {
+
+        if (connected) {
+            Toast.makeText(getApplicationContext(),"● Online",Toast.LENGTH_LONG).show();
+        } else {
+            Toast.makeText(getApplicationContext(),"● Offline",Toast.LENGTH_LONG).show();
+
+        }
+    }
+
     private void initViews() {
         toolbar = findViewById(R.id.toolbar);
         tabLayout = findViewById(R.id.tabLayout);
@@ -125,7 +144,7 @@ public class MainActivity extends AppCompatActivity {
     private void setupToolbar() {
         setSupportActionBar(toolbar);
         if (getSupportActionBar() != null) {
-            getSupportActionBar().setTitle("WhatsApp");
+            getSupportActionBar().setTitle("Railbit Chat");
         }
     }
 
@@ -138,7 +157,7 @@ public class MainActivity extends AppCompatActivity {
         ).attach();
 
         // Set default tab to Chats
-        viewPager.setCurrentItem(0);
+        viewPager.setCurrentItem(0, false);
     }
 
     private void connectWebSocket() {
@@ -147,6 +166,9 @@ public class MainActivity extends AppCompatActivity {
 
         if (token != null && !token.isEmpty()) {
             WebSocketClient.getInstance().connect(token);
+            Log.d("TAG", "WebSocket connection initiated");
+        } else {
+            Log.w("TAG", "No token found, cannot connect WebSocket");
         }
     }
 
@@ -162,9 +184,8 @@ public class MainActivity extends AppCompatActivity {
 
         if (id == R.id.action_new_group) {
             startActivityForResult(new Intent(this, CreateGroupActivity.class), 100);
-
             return true;
-        }else if (id == R.id.action_new_chat) {
+        } else if (id == R.id.action_new_chat) {
             // Open contacts activity
             startActivity(new Intent(this, ContactsActivity.class));
             return true;
@@ -182,9 +203,32 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        WebSocketClient.getInstance().disconnect();
+    protected void onResume() {
+        super.onResume();
+        // Re-check signaling state when app resumes
+        observeSignalingState();
+        connectWebSocket();
     }
 
+    @Override
+    protected void onPause() {
+        super.onPause();
+        // Optional: Remove pending callbacks when pausing
+        if (mainHandler != null) {
+            mainHandler.removeCallbacksAndMessages(null);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        // Clean up WebSocket connection
+        WebSocketClient.getInstance().disconnect();
+        Log.d("TAG", "MainActivity destroyed, WebSocket disconnected");
+    }
+
+    // Method to manually trigger connection status update (call this from other components)
+    public void updateConnectionStatus(boolean connected) {
+        updateConnectionUI(connected);
+    }
 }
