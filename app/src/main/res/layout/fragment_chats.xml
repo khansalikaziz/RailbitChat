@@ -21,7 +21,9 @@
             android:background="@drawable/search_background"
             android:queryHint="@string/search_hint"
             android:iconifiedByDefault="false"
-            app:queryBackground="@android:color/transparent" />
+            app:queryBackground="@android:color/transparent"
+            app:queryHint="Search by name or number..."
+            />
 
         <View
             android:layout_width="match_parent"

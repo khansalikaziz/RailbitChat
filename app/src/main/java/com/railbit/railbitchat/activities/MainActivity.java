@@ -44,6 +44,8 @@ public class MainActivity extends AppCompatActivity {
 
     private Handler mainHandler;
 
+    private Long currentUserId;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -54,7 +56,7 @@ public class MainActivity extends AppCompatActivity {
         setupToolbar();
         setupViewPager();
 
-        Long currentUserId = SharedPrefsManager.getInstance(getApplicationContext()).getUserId();
+        currentUserId = SharedPrefsManager.getInstance(getApplicationContext()).getUserId();
 
         if (!isServiceRunning(SignalingForegroundService.class)) {
             Intent serviceIntent = new Intent(this, SignalingForegroundService.class);
@@ -97,6 +99,7 @@ public class MainActivity extends AppCompatActivity {
                 Log.w("TAG", "Notification permission denied");
                 Toast.makeText(this, "Notification permission is required for chat features",
                         Toast.LENGTH_LONG).show();
+                checkNotificationPermission();
             }
         }
     }
@@ -131,7 +134,15 @@ public class MainActivity extends AppCompatActivity {
             Toast.makeText(getApplicationContext(),"● Online",Toast.LENGTH_LONG).show();
         } else {
             Toast.makeText(getApplicationContext(),"● Offline",Toast.LENGTH_LONG).show();
+            if (!isServiceRunning(SignalingForegroundService.class)) {
+                Intent serviceIntent = new Intent(this, SignalingForegroundService.class);
+                serviceIntent.putExtra("USER_ID", currentUserId);
 
+                ContextCompat.startForegroundService(this, serviceIntent);
+                Log.d("TAG", "✅ Started SignalingForegroundService");
+            } else {
+                Log.d("TAG", "✅ SignalingForegroundService already running");
+            }
         }
     }
 
@@ -196,6 +207,22 @@ public class MainActivity extends AppCompatActivity {
         } else if (id == R.id.action_profile) {
             // Open profile
             startActivity(new Intent(this, ProfileActivity.class));
+            return true;
+        } else if (id == R.id.action_reconnect) {
+            Toast.makeText(getApplicationContext(),"● Reconnecting...",Toast.LENGTH_LONG).show();
+            if (!isServiceRunning(SignalingForegroundService.class)) {
+                Intent serviceIntent = new Intent(this, SignalingForegroundService.class);
+                serviceIntent.putExtra("USER_ID", currentUserId);
+
+                ContextCompat.startForegroundService(this, serviceIntent);
+                Log.d("TAG", "✅ Started SignalingForegroundService");
+                Toast.makeText(getApplicationContext(),"Reconnected",Toast.LENGTH_LONG).show();
+
+            } else {
+                Log.d("TAG", "✅ SignalingForegroundService already running");
+                Toast.makeText(getApplicationContext(),"Already Running...",Toast.LENGTH_LONG).show();
+
+            }
             return true;
         }
 
