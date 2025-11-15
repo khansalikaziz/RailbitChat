@@ -1,6 +1,8 @@
 package com.railbit.railbitchat.api;
 
 import android.util.Log;
+import android.widget.Toast;
+
 import com.google.gson.Gson;
 import com.railbit.railbitchat.models.Message;
 import com.railbit.railbitchat.utils.Constants;
@@ -123,6 +125,8 @@ public class WebSocketClient {
                     }, throwable -> {
                         Log.e(TAG, "Error sending message", throwable);
                     }));
+        }else{
+            Log.e(TAG,"Not Connected");
         }
     }
 

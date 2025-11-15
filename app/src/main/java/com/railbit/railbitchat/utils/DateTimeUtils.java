@@ -1,5 +1,7 @@
 package com.railbit.railbitchat.utils;
 
+import android.util.Log;
+
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -37,17 +39,40 @@ public class DateTimeUtils {
         }
     }
 
-    public static String formatMessageTime(String timestamp) {
+//    public static String formatMessageTime(String timestamp) {
+//        try {
+//            SimpleDateFormat inputFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.getDefault());
+//            Date date = inputFormat.parse(timestamp);
+//            SimpleDateFormat outputFormat = new SimpleDateFormat("HH:mm", Locale.getDefault());
+//            return outputFormat.format(date);
+//        } catch (Exception e) {
+//            e.printStackTrace();
+//            return "";
+//        }
+//    }
+
+    private static Date getParsedDateOrFallback(String timestamp) {
         try {
             SimpleDateFormat inputFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.getDefault());
-            Date date = inputFormat.parse(timestamp);
-            SimpleDateFormat outputFormat = new SimpleDateFormat("HH:mm", Locale.getDefault());
-            return outputFormat.format(date);
+            return inputFormat.parse(timestamp);
         } catch (Exception e) {
-            e.printStackTrace();
-            return "";
+            Log.e("TAG", "Failed to parse timestamp: " + timestamp + ". Using current time.", e);
+            return new Date();  // Fallback to current system time
         }
     }
+
+    public static String formatMessageTime(String timestamp) {
+        Date parsedDate = getParsedDateOrFallback(timestamp);
+        SimpleDateFormat outputFormat = new SimpleDateFormat("HH:mm", Locale.getDefault());
+        if (parsedDate == null) {
+            Date tempDate = new Date(System.currentTimeMillis());
+            return outputFormat.format(tempDate);
+        }
+
+        return outputFormat.format(parsedDate);
+    }
+
+
 
     public static String formatCallDuration(long seconds) {
         long hours = seconds / 3600;
