@@ -10,11 +10,13 @@ import android.widget.Filter;
 import android.widget.Filterable;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.railbit.railbitchat.R;
 import com.railbit.railbitchat.models.Chat;
 import com.railbit.railbitchat.models.User;
+import com.railbit.railbitchat.utils.ChatDiffCallback;
 import com.railbit.railbitchat.utils.DateTimeUtils;
 import de.hdodenhof.circleimageview.CircleImageView;
 import java.util.ArrayList;
@@ -186,18 +188,59 @@ public class ChatsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
     }
 
     // Update chat list (for normal chats)
-    public void updateChatList(List<Chat> chats) {
-        originalList.clear();
-        if (chats != null) {
-            originalList.addAll(chats);
+//    public void updateChatList(List<Chat> chats) {
+//        originalList.clear();
+//        if (chats != null) {
+//            originalList.addAll(chats);
+//        }
+//
+//        if (!isSearchMode) {
+//            chatList.clear();
+//            chatList.addAll(originalList);
+//        }
+//        notifyDataSetChanged();
+//    }
+
+    private List<Chat> extractChats(List<Object> list) {
+        List<Chat> chats = new ArrayList<>();
+        for (Object obj : list) {
+            if (obj instanceof Chat) {
+                chats.add((Chat) obj);
+            }
         }
+        return chats;
+    }
+
+
+    public void updateChatList(List<Chat> newChatList) {
 
         if (!isSearchMode) {
+
+            // Extract only chats from mixed Object list
+            List<Chat> oldChatList = extractChats(this.chatList);
+
+            DiffUtil.DiffResult diffResult =
+                    DiffUtil.calculateDiff(new ChatDiffCallback(oldChatList, newChatList));
+
+            // Update internal lists
+            this.chatList.clear();
+            this.chatList.addAll(newChatList);
+
+            this.originalList.clear();
+            this.originalList.addAll(newChatList);
+
+            diffResult.dispatchUpdatesTo(this);
+        } else {
+            // If search mode, don't run diff
             chatList.clear();
-            chatList.addAll(originalList);
+            chatList.addAll(newChatList);
+            notifyDataSetChanged();
         }
-        notifyDataSetChanged();
     }
+
+
+
+
 
     // Update search results (for User objects)
     public void updateSearchResults(List<User> users) {

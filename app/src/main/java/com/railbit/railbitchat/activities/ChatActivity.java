@@ -26,7 +26,9 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.railbit.railbitchat.R;
 import com.railbit.railbitchat.adapters.MessagesAdapter;
 import com.railbit.railbitchat.api.ApiClient;
@@ -48,6 +50,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+
 import okhttp3.MediaType;
 import okhttp3.MultipartBody;
 import okhttp3.RequestBody;
@@ -56,6 +59,7 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 public class ChatActivity extends AppCompatActivity implements WebSocketClient.MessageListener {
+
     private Context context;
     private Toolbar toolbar;
     private CircleImageView ivProfile;
@@ -87,6 +91,7 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_chat);
+
         context = this;
         activity = this;
 
@@ -105,44 +110,37 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
             serviceIntent.putExtra("USER_ID", currentUserId);
 
             ContextCompat.startForegroundService(this, serviceIntent);
-            Log.d(TAG, "✅ Started SignalingForegroundService");
-        } else {
-            Log.d(TAG, "✅ SignalingForegroundService already running");
+            Log.d(TAG, "Started SignalingForegroundService");
         }
 
         checkNotificationPermission();
         observeSignalingState();
     }
+
     private void startVideoCall() {
         VideoCallActivity.start(this, receiverId, receiverName, null, "VIDEO", false);
     }
+
     private void startAudioCall() {
         VideoCallActivity.start(this, receiverId, receiverName, null, "AUDIO", false);
-    }
-    private void openCallHistory() {
-//        Intent intent = new Intent(this, CallHistoryActivity.class);
-//        startActivity(intent);
     }
 
     private void observeSignalingState() {
         SignalingClient signalingClient = WebRTCManager.getInstance().getSignalingClient();
         if (signalingClient != null) {
-            boolean isConnected = signalingClient.isConnected();
-            Log.d(TAG, "Signaling state: " + (isConnected ? "Connected" : "Disconnected"));
-            runOnUiThread(() -> updateConnectionUI(isConnected));
-        } else {
-            Log.w(TAG, "SignalingClient not ready yet");
-            updateConnectionUI(false);
+            boolean connected = signalingClient.isConnected();
+            updateConnectionUI(connected);
         }
     }
-    private void updateConnectionUI(boolean connected) {
-        if (connected) {
-            Toast.makeText(getApplicationContext(),"● Online (User " + currentUserId + ")",Toast.LENGTH_LONG).show();
-        } else {;
-            Toast.makeText(getApplicationContext(),"● Offline (User " + currentUserId + ")",Toast.LENGTH_LONG).show();
 
-        }
+    private void updateConnectionUI(boolean connected) {
+        Toast.makeText(
+                getApplicationContext(),
+                connected ? "Online" : "Offline",
+                Toast.LENGTH_SHORT
+        ).show();
     }
+
     private void checkNotificationPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
@@ -153,25 +151,25 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
             }
         }
     }
+
     private boolean isServiceRunning(Class<?> serviceClass) {
         ActivityManager manager = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
         if (manager == null) return false;
 
         for (ActivityManager.RunningServiceInfo service : manager.getRunningServices(Integer.MAX_VALUE)) {
-            if (serviceClass.getName().equals(service.service.getClassName())) {
-                return true;
-            }
+            if (serviceClass.getName().equals(service.service.getClassName())) return true;
         }
         return false;
     }
+
     private void getIntentData() {
         chatId = activity.getIntent().getLongExtra("chatId", -1);
         receiverId = activity.getIntent().getLongExtra("userId", -1);
         receiverName = activity.getIntent().getStringExtra("userName");
-//        receiverProfile = activity.getIntent().getStringExtra("userProfile");
         isOnline = activity.getIntent().getBooleanExtra("isOnline", false);
         lastSeen = activity.getIntent().getStringExtra("lastSeen");
     }
+
     private void initViews() {
         toolbar = findViewById(R.id.toolbar);
         ivProfile = findViewById(R.id.ivProfile);
@@ -186,84 +184,65 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
         apiService = ApiClient.getApiService(context);
         messageList = new ArrayList<>();
     }
+
     private void setupToolbar() {
         setSupportActionBar(toolbar);
-        if (getSupportActionBar() != null) {
-            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-            getSupportActionBar().setDisplayShowTitleEnabled(false);
-        }
 
         tvName.setText(receiverName);
         tvStatus.setText(DateTimeUtils.getLastSeenText(lastSeen, isOnline));
 
-        if (receiverProfile != null && !receiverProfile.isEmpty()) {
+        if (receiverProfile != null) {
             Glide.with(this)
                     .load(receiverProfile)
-                    .placeholder(R.drawable.ic_default_profile)
+                    .diskCacheStrategy(DiskCacheStrategy.ALL)   // ⭐ OPTIMIZATION
                     .into(ivProfile);
         }
     }
+
     private void setupRecyclerView() {
         messagesAdapter = new MessagesAdapter(context, messageList);
+
         LinearLayoutManager layoutManager = new LinearLayoutManager(context);
         layoutManager.setStackFromEnd(true);
+
         recyclerView.setLayoutManager(layoutManager);
+        recyclerView.setItemAnimator(null);                       // ⭐ OPTIMIZATION
+        recyclerView.setHasFixedSize(true);                       // ⭐ OPTIMIZATION
         recyclerView.setAdapter(messagesAdapter);
     }
+
     private void setupListeners() {
         ivSend.setOnClickListener(v -> sendTextMessage());
-
         ivAttach.setOnClickListener(v -> showAttachmentOptions());
-
-        ivProfile.setOnClickListener(v -> {
-            // Open user profile
-            Intent intent = new Intent(context, ProfileActivity.class);
-            intent.putExtra("userId", receiverId);
-            context.startActivity(intent);
-        });
     }
+
     private void loadMessages() {
         if (chatId == -1) {
             createChat();
             return;
         }
-        long apiStartTime = System.currentTimeMillis();  // Log API start
-        Toast.makeText(getApplicationContext(), "Started", Toast.LENGTH_SHORT).show();
+
         progressBar.setVisibility(View.VISIBLE);
 
         apiService.getChatMessages(chatId).enqueue(new Callback<List<Message>>() {
             @Override
             public void onResponse(Call<List<Message>> call, Response<List<Message>> response) {
-                long apiEndTime = System.currentTimeMillis();
-                long apiDuration = apiEndTime - apiStartTime;
-                Log.d(TAG, "API call took: " + apiDuration + "ms");  // Check network time
 
                 progressBar.setVisibility(View.GONE);
+
                 if (response.isSuccessful() && response.body() != null) {
-                    long uiStartTime = System.currentTimeMillis();  // Log UI start
-                    Toast.makeText(getApplicationContext(), "Ended", Toast.LENGTH_SHORT).show();
 
                     messageList.clear();
                     messageList.addAll(response.body());
 
-                    long dataEndTime = System.currentTimeMillis();
-                    Log.d(TAG, "Data population took: " + (dataEndTime - uiStartTime) + "ms");
-
-                    messagesAdapter.notifyDataSetChanged();  // This likely blocks here with images
+                    messagesAdapter.notifyDataSetChanged();
                     recyclerView.scrollToPosition(messageList.size() - 1);
-
-                    long uiEndTime = System.currentTimeMillis();
-                    Log.d(TAG, "Full UI update took: " + (uiEndTime - uiStartTime) + "ms");
-                    Log.d(TAG, "Message count: " + response.body().size());  // Check if >50 items
                 }
             }
 
             @Override
             public void onFailure(Call<List<Message>> call, Throwable t) {
                 progressBar.setVisibility(View.GONE);
-                long apiEndTime = System.currentTimeMillis();
-                Log.e(TAG, "API failure after: " + (apiEndTime - apiStartTime) + "ms", t);
-                Toast.makeText(context, "Failed to load messages", Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -281,40 +260,30 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
             }
 
             @Override
-            public void onFailure(Call<Chat> call, Throwable t) {
-                Toast.makeText(context, "Failed to create chat", Toast.LENGTH_SHORT).show();
-            }
+            public void onFailure(Call<Chat> call, Throwable t) {}
         });
     }
+
     private void subscribeToChat() {
         if (chatId != -1) {
             WebSocketClient.getInstance().subscribeToChat(chatId, this);
         }
     }
-    private void sendTextMessage() {
-        String messageText = etMessage.getText().toString().trim();
 
-        if (messageText.isEmpty()) {
-            return;
-        }
+    private void sendTextMessage() {
+        String msg = etMessage.getText().toString().trim();
+        if (msg.isEmpty()) return;
 
         Message message = new Message();
         message.setSenderId(SharedPrefsManager.getInstance(context).getUserId());
         message.setChatId(chatId);
-        message.setContent(messageText);
+        message.setContent(msg);
         message.setMessageType(Message.MessageType.TEXT);
-        message.setStatus(Message.MessageStatus.SENT);
 
-        // Send via WebSocket
         WebSocketClient.getInstance().sendMessage(message);
-
-        // Add to UI
-//        messageList.add(message);
-//        messagesAdapter.notifyItemInserted(messageList.size() - 1);
-//        recyclerView.scrollToPosition(messageList.size() - 1);
-
         etMessage.setText("");
     }
+
     private void showAttachmentOptions() {
         String[] options = {"Camera", "Gallery", "Document", "Audio", "Video"};
 
@@ -341,6 +310,7 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
                 });
         builder.show();
     }
+
     private void openCamera() {
         if (!PermissionUtils.checkCameraPermission(activity)) {
             PermissionUtils.requestCameraPermission(activity);
@@ -459,9 +429,12 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
 //        recyclerView.scrollToPosition(messageList.size() - 1);
     }
 
+
+
+
     @Override
     public void onMessageReceived(Message message) {
-        activity.runOnUiThread(() -> {
+        runOnUiThread(() -> {
             messageList.add(message);
             messagesAdapter.notifyItemInserted(messageList.size() - 1);
             recyclerView.scrollToPosition(messageList.size() - 1);
@@ -482,43 +455,12 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
             activity.onBackPressed();
             return true;
         } else if (id == R.id.action_voice_call) {
-//            startCall(Constants.CALL_AUDIO);
             startAudioCall();
             return true;
         } else if (id == R.id.action_video_call) {
-//            startCall(Constants.CALL_VIDEO);
             startVideoCall();
             return true;
         }
-
         return super.onOptionsItemSelected(item);
-    }
-
-    private void startCall(String callType) {
-        Intent intent = new Intent(context, CallActivity.class);
-        intent.putExtra("callType", callType);
-        intent.putExtra("receiverId", receiverId);
-        intent.putExtra("receiverName", receiverName);
-        intent.putExtra("receiverProfile", receiverProfile);
-        intent.putExtra("isOutgoing", true);
-        activity.startActivity(intent);
-    }
-
-    private void checkServiceStatus() {
-        boolean isRunning = isServiceRunning(SignalingForegroundService.class);
-        Log.d(TAG, "SignalingForegroundService running: " + isRunning);
-    }
-
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        // Don't disconnect - service keeps it alive
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        checkServiceStatus();
-        observeSignalingState(); // ✅ Refresh state
     }
 }

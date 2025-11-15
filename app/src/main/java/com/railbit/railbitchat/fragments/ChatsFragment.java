@@ -124,6 +124,11 @@ public class ChatsFragment extends Fragment {
 
         recyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         recyclerView.setAdapter(chatsAdapter);
+        recyclerView.setHasFixedSize(true);
+        recyclerView.setItemViewCacheSize(20);
+        recyclerView.setDrawingCacheEnabled(true);
+        recyclerView.setDrawingCacheQuality(View.DRAWING_CACHE_QUALITY_HIGH);
+
 
         // Setup search recycler view (same adapter)
         searchRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
@@ -378,6 +383,14 @@ public class ChatsFragment extends Fragment {
         tvEmptyChats.setVisibility(View.GONE);
         recyclerView.setVisibility(View.VISIBLE);
     }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        loadChats();
+    }
+
+
 
     @Override
     public void onResume() {
