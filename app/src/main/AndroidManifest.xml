@@ -136,4 +136,70 @@
             android:foregroundServiceType="dataSync" />
     </application>
 
+    <queries>
+        <!-- Camera intents -->
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+            <data android:mimeType="image/*" />
+        </intent>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+            <category android:name="android.intent.category.DEFAULT" />
+        </intent>
+        <intent>
+            <action android:name="android.media.action.VIDEO_CAPTURE" />
+            <data android:mimeType="video/*" />
+        </intent>
+
+        <!-- Gallery/Image Picker intents -->
+        <intent>
+            <action android:name="android.intent.action.PICK" />
+            <data android:mimeType="image/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.GET_CONTENT" />
+            <data android:mimeType="image/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.OPEN_DOCUMENT" />
+            <data android:mimeType="image/*" />
+        </intent>
+
+        <!-- Video Picker intents -->
+        <intent>
+            <action android:name="android.intent.action.GET_CONTENT" />
+            <data android:mimeType="video/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.OPEN_DOCUMENT" />
+            <data android:mimeType="video/*" />
+        </intent>
+
+        <!-- Audio Picker intents -->
+        <intent>
+            <action android:name="android.intent.action.GET_CONTENT" />
+            <data android:mimeType="audio/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.OPEN_DOCUMENT" />
+            <data android:mimeType="audio/*" />
+        </intent>
+
+        <!-- Document/File Picker intents -->
+        <intent>
+            <action android:name="android.intent.action.GET_CONTENT" />
+            <data android:mimeType="*/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.OPEN_DOCUMENT" />
+            <data android:mimeType="*/*" />
+        </intent>
+
+        <!-- Optional: Explicitly target common gallery/camera apps -->
+        <package android:name="com.google.android.apps.photos" />  <!-- Google Photos -->
+        <package android:name="com.android.camera" />              <!-- Stock Camera -->
+        <package android:name="com.sec.android.app.camera" />      <!-- Samsung Camera -->
+        <package android:name="com.google.android.apps.mediastoreservice" />  <!-- Media Store -->
+    </queries>
+
 </manifest>

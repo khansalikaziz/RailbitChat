@@ -393,6 +393,7 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
 
             switch (requestCode) {
                 case Constants.REQUEST_CAMERA:
+
                 case Constants.REQUEST_GALLERY:
                     uploadMedia(fileUri, "images", Message.MessageType.IMAGE);
                     break;
