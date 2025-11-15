@@ -309,9 +309,9 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
         WebSocketClient.getInstance().sendMessage(message);
 
         // Add to UI
-        messageList.add(message);
-        messagesAdapter.notifyItemInserted(messageList.size() - 1);
-        recyclerView.scrollToPosition(messageList.size() - 1);
+//        messageList.add(message);
+//        messagesAdapter.notifyItemInserted(messageList.size() - 1);
+//        recyclerView.scrollToPosition(messageList.size() - 1);
 
         etMessage.setText("");
     }
@@ -453,9 +453,9 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
 
         WebSocketClient.getInstance().sendMessage(message);
 
-        messageList.add(message);
-        messagesAdapter.notifyItemInserted(messageList.size() - 1);
-        recyclerView.scrollToPosition(messageList.size() - 1);
+//        messageList.add(message);
+//        messagesAdapter.notifyItemInserted(messageList.size() - 1);
+//        recyclerView.scrollToPosition(messageList.size() - 1);
     }
 
     @Override

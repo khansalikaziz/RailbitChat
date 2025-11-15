@@ -384,6 +384,8 @@ public class ChatsFragment extends Fragment {
         super.onResume();
         if (!isSearching) {
             loadChats();
+        }else{
+            loadChats();
         }
     }
 
