@@ -37,58 +37,27 @@ public class ApiClient {
     }
 
     private static Retrofit getRetrofitInstance(Context context) {
-        if (retrofit != null) {
-            return retrofit;
-        }
+        if (retrofit != null) return retrofit;
 
-        // Conditional logging: Headers in debug (fast), none in release
         HttpLoggingInterceptor loggingInterceptor = new HttpLoggingInterceptor();
-//        loggingInterceptor.setLevel(BuildConfig.DEBUG ?
-//                HttpLoggingInterceptor.Level.HEADERS :  // Minimal overhead
-//                HttpLoggingInterceptor.Level.NONE);     // No impact in release
-
-        // Custom IPv4-only DNS to fix IPv6 resolution hangs
-        Dns ipv4Dns = new Dns() {
-            @Override
-            public List<InetAddress> lookup(String hostname) throws UnknownHostException {
-                if (hostname == null || hostname.isEmpty()) {
-                    throw new UnknownHostException("hostname == null");
-                }
-                try {
-                    // Get all addresses, filter IPv4 only (skips slow IPv6)
-                    InetAddress[] addresses = InetAddress.getAllByName(hostname);
-                    return Arrays.stream(addresses)
-                            .filter(addr -> {
-                                String addrStr = addr.getHostAddress();
-                                return addrStr != null && !addrStr.contains(":");  // IPv4 only
-                            })
-                            .collect(Collectors.toList());
-                } catch (UnknownHostException e) {
-                    throw new UnknownHostException("Failed to resolve " + hostname + ": " + e.getMessage());
-                }
-            }
-        };
+        loggingInterceptor.setLevel(HttpLoggingInterceptor.Level.NONE);
 
         OkHttpClient.Builder httpClient = new OkHttpClient.Builder()
-                .connectTimeout(10, TimeUnit.SECONDS)  // Faster failure on bad networks
-                .readTimeout(15, TimeUnit.SECONDS)     // Covers 43ms + mobile overhead
-                .writeTimeout(15, TimeUnit.SECONDS)
-                .connectionPool(connectionPool)        // Reuse connections
-                .dns(ipv4Dns)                          // Key fix: IPv4 only
-                .retryOnConnectionFailure(true)        // Retry transient issues
-                .addInterceptor(loggingInterceptor)
+                .connectTimeout(20, TimeUnit.SECONDS)
+                .readTimeout(30, TimeUnit.SECONDS)
+                .writeTimeout(30, TimeUnit.SECONDS)
+                .connectionPool(new ConnectionPool(10, 10, TimeUnit.MINUTES))
+                .retryOnConnectionFailure(true)
                 .addInterceptor(chain -> {
                     Request original = chain.request();
                     Request.Builder requestBuilder = original.newBuilder();
 
-                    // Add Authorization header
                     String token = SharedPrefsManager.getInstance(context).getToken();
                     if (token != null && !token.isEmpty()) {
                         requestBuilder.header("Authorization", "Bearer " + token);
                     }
 
-                    Request request = requestBuilder.build();
-                    return chain.proceed(request);
+                    return chain.proceed(requestBuilder.build());
                 });
 
         retrofit = new Retrofit.Builder()
@@ -99,6 +68,7 @@ public class ApiClient {
 
         return retrofit;
     }
+
 
     public static void resetApiClient() {
         retrofit = null;
