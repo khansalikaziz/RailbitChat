@@ -227,28 +227,47 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
             createChat();
             return;
         }
-
+        long apiStartTime = System.currentTimeMillis();  // Log API start
+        Toast.makeText(getApplicationContext(), "Started", Toast.LENGTH_SHORT).show();
         progressBar.setVisibility(View.VISIBLE);
 
         apiService.getChatMessages(chatId).enqueue(new Callback<List<Message>>() {
             @Override
             public void onResponse(Call<List<Message>> call, Response<List<Message>> response) {
+                long apiEndTime = System.currentTimeMillis();
+                long apiDuration = apiEndTime - apiStartTime;
+                Log.d(TAG, "API call took: " + apiDuration + "ms");  // Check network time
+
                 progressBar.setVisibility(View.GONE);
                 if (response.isSuccessful() && response.body() != null) {
+                    long uiStartTime = System.currentTimeMillis();  // Log UI start
+                    Toast.makeText(getApplicationContext(), "Ended", Toast.LENGTH_SHORT).show();
+
                     messageList.clear();
                     messageList.addAll(response.body());
-                    messagesAdapter.notifyDataSetChanged();
+
+                    long dataEndTime = System.currentTimeMillis();
+                    Log.d(TAG, "Data population took: " + (dataEndTime - uiStartTime) + "ms");
+
+                    messagesAdapter.notifyDataSetChanged();  // This likely blocks here with images
                     recyclerView.scrollToPosition(messageList.size() - 1);
+
+                    long uiEndTime = System.currentTimeMillis();
+                    Log.d(TAG, "Full UI update took: " + (uiEndTime - uiStartTime) + "ms");
+                    Log.d(TAG, "Message count: " + response.body().size());  // Check if >50 items
                 }
             }
 
             @Override
             public void onFailure(Call<List<Message>> call, Throwable t) {
                 progressBar.setVisibility(View.GONE);
+                long apiEndTime = System.currentTimeMillis();
+                Log.e(TAG, "API failure after: " + (apiEndTime - apiStartTime) + "ms", t);
                 Toast.makeText(context, "Failed to load messages", Toast.LENGTH_SHORT).show();
             }
         });
     }
+
     private void createChat() {
         Long currentUserId = SharedPrefsManager.getInstance(context).getUserId();
 

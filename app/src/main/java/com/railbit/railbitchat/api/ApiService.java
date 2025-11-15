@@ -16,6 +16,10 @@ import retrofit2.http.*;
 public interface ApiService {
 
     // ============ AUTH APIs ============
+    @Headers("Cache-Control: no-cache")
+    @HEAD("")  // Empty path for base URL
+    Call<Void> warmup();
+
 
     @GET("api/users/search")
     Call<List<User>> searchUsers(@Query("query") String query);
