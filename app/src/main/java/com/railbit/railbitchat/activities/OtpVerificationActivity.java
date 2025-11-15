@@ -32,7 +32,7 @@ public class OtpVerificationActivity extends AppCompatActivity {
     private Button btnVerify;
     private TextView tvResendOtp, tvPhoneNumber;
     private ProgressBar progressBar;
-    private String phoneNumber;
+    private String phoneNumber,otp;
     private ApiService apiService;
 
     @Override
@@ -41,6 +41,8 @@ public class OtpVerificationActivity extends AppCompatActivity {
         setContentView(R.layout.activity_otp_verification);
 
         phoneNumber = getIntent().getStringExtra("phoneNumber");
+        otp = getIntent().getStringExtra("otp");
+
 
         initViews();
         setupOtpInputs();
@@ -61,7 +63,7 @@ public class OtpVerificationActivity extends AppCompatActivity {
 
         apiService = ApiClient.getApiService(this);
 
-        tvPhoneNumber.setText("We sent a code to " + phoneNumber);
+        tvPhoneNumber.setText("We sent a code to " + phoneNumber+"\nOTP : "+otp);
     }
 
     private void setupOtpInputs() {

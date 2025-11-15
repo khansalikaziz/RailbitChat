@@ -8,6 +8,7 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -29,6 +30,8 @@ public class PhoneAuthActivity extends AppCompatActivity {
     private ProgressBar progressBar;
     private ApiService apiService;
 
+    private TextView tvSubtitle;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -43,6 +46,7 @@ public class PhoneAuthActivity extends AppCompatActivity {
         etPhoneNumber = findViewById(R.id.etPhoneNumber);
         btnSendOtp = findViewById(R.id.btnSendOtp);
         progressBar = findViewById(R.id.progressBar);
+        tvSubtitle = findViewById(R.id.tvSubtitle);
 
         apiService = ApiClient.getApiService(this);
 
@@ -81,10 +85,10 @@ public class PhoneAuthActivity extends AppCompatActivity {
             @Override
             public void onResponse(Call<OtpResponse> call, Response<OtpResponse> response) {   hideLoading();
                 if (response.isSuccessful()) {
-                    Toast.makeText(PhoneAuthActivity.this, "OTP sent successfully", Toast.LENGTH_SHORT).show();
-
+                    Toast.makeText(PhoneAuthActivity.this, "OTP sent successfully :"+response.body().otp, Toast.LENGTH_LONG).show();
                     Intent intent = new Intent(PhoneAuthActivity.this, OtpVerificationActivity.class);
                     intent.putExtra("phoneNumber", fullPhoneNumber);
+                    intent.putExtra("otp", response.body().otp);
                     startActivity(intent);
                 } else {
                     Toast.makeText(PhoneAuthActivity.this, "Failed to send OTP", Toast.LENGTH_SHORT).show();
