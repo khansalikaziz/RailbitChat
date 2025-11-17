@@ -24,6 +24,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -86,6 +87,8 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
     private static final int NOTIFICATION_PERMISSION_CODE = 100;
 
     private Long currentUserId;
+
+    private Uri cameraImageUri;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -312,17 +315,27 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
     }
 
     private void openCamera() {
-        if (!PermissionUtils.checkCameraPermission(activity)) {
+        if (!PermissionUtils.checkCameraPermission(activity) ||
+                !PermissionUtils.checkStoragePermission(activity)) {
             PermissionUtils.requestCameraPermission(activity);
+            PermissionUtils.requestStoragePermission(activity);
             return;
         }
 
+        File imageFile = new File(getExternalFilesDir(null),
+                "IMG_" + System.currentTimeMillis() + ".jpg");
+
+        cameraImageUri = FileProvider.getUriForFile(
+                this,
+                getPackageName() + ".provider",
+                imageFile
+        );
+
         Intent cameraIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-        if (cameraIntent.resolveActivity(getPackageManager()) != null) {
-            activity.startActivityForResult(cameraIntent, Constants.REQUEST_CAMERA);
-        } else {
-            Toast.makeText(context, "No camera app found", Toast.LENGTH_SHORT).show();
-        }
+        cameraIntent.putExtra(MediaStore.EXTRA_OUTPUT, cameraImageUri);
+        cameraIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+        startActivityForResult(cameraIntent, Constants.REQUEST_CAMERA);
     }
     private void openGallery() {
         if (!PermissionUtils.checkStoragePermission(activity)) {
@@ -357,6 +370,11 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode == Constants.REQUEST_CAMERA && resultCode == RESULT_OK) {
+            uploadMedia(cameraImageUri, "images", Message.MessageType.IMAGE);
+            return;
+        }
 
         if (resultCode == RESULT_OK && data != null && data.getData() != null) {
             Uri fileUri = data.getData();

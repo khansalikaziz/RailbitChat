@@ -107,26 +107,37 @@ public class MessagesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
                 break;
 
             case IMAGE:
-                h.tvMessage.setVisibility(View.GONE);
-                h.layoutDoc.setVisibility(View.GONE);
-                h.ivMedia.setVisibility(View.VISIBLE);
+//                h.tvMessage.setVisibility(View.GONE);
+//                h.layoutDoc.setVisibility(View.GONE);
+//                h.ivMedia.setVisibility(View.VISIBLE);
+//
+//                Glide.with(context)
+//                        .load(Constants.BASE_URL_ONE + m.getMediaUrl())
+//                        .diskCacheStrategy(DiskCacheStrategy.ALL)   // ⭐ OPTIMIZATION
+//                        .into(h.ivMedia);
 
-                Glide.with(context)
-                        .load(Constants.BASE_URL_ONE + m.getMediaUrl())
-                        .diskCacheStrategy(DiskCacheStrategy.ALL)   // ⭐ OPTIMIZATION
-                        .into(h.ivMedia);
+                h.ivMedia.setVisibility(View.GONE);
+                h.tvMessage.setVisibility(View.GONE);
+                h.layoutDoc.setVisibility(View.VISIBLE);
+                h.tvFileName.setText(m.getFileName());
+
                 break;
 
             case VIDEO:
-                h.tvMessage.setVisibility(View.GONE);
-                h.layoutDoc.setVisibility(View.GONE);
-                h.ivMedia.setVisibility(View.VISIBLE);
-                h.ivPlay.setVisibility(View.VISIBLE);
+//                h.tvMessage.setVisibility(View.GONE);
+//                h.layoutDoc.setVisibility(View.GONE);
+//                h.ivMedia.setVisibility(View.VISIBLE);
+//                h.ivPlay.setVisibility(View.VISIBLE);
+//
+//                Glide.with(context)
+//                        .load(Constants.BASE_URL_ONE + m.getMediaUrl())
+//                        .diskCacheStrategy(DiskCacheStrategy.ALL)
+//                        .into(h.ivMedia);
 
-                Glide.with(context)
-                        .load(Constants.BASE_URL_ONE + m.getMediaUrl())
-                        .diskCacheStrategy(DiskCacheStrategy.ALL)
-                        .into(h.ivMedia);
+                h.ivMedia.setVisibility(View.GONE);
+                h.tvMessage.setVisibility(View.GONE);
+                h.layoutDoc.setVisibility(View.VISIBLE);
+                h.tvFileName.setText(m.getFileName());
                 break;
 
             case DOCUMENT:
@@ -160,26 +171,35 @@ public class MessagesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
                 break;
 
             case IMAGE:
+//                h.tvMessage.setVisibility(View.GONE);
+//                h.layoutDoc.setVisibility(View.GONE);
+//                h.ivMedia.setVisibility(View.VISIBLE);
+//
+//                Glide.with(context)
+//                        .load(Constants.BASE_URL_ONE + m.getMediaUrl())
+//                        .diskCacheStrategy(DiskCacheStrategy.ALL)
+//                        .into(h.ivMedia);
+                h.ivMedia.setVisibility(View.GONE);
                 h.tvMessage.setVisibility(View.GONE);
-                h.layoutDoc.setVisibility(View.GONE);
-                h.ivMedia.setVisibility(View.VISIBLE);
+                h.layoutDoc.setVisibility(View.VISIBLE);
+                h.tvFileName.setText(m.getFileName());
 
-                Glide.with(context)
-                        .load(Constants.BASE_URL_ONE + m.getMediaUrl())
-                        .diskCacheStrategy(DiskCacheStrategy.ALL)
-                        .into(h.ivMedia);
                 break;
 
             case VIDEO:
+//                h.tvMessage.setVisibility(View.GONE);
+//                h.layoutDoc.setVisibility(View.GONE);
+//                h.ivMedia.setVisibility(View.VISIBLE);
+//                h.ivPlay.setVisibility(View.VISIBLE);
+//
+//                Glide.with(context)
+//                        .load(Constants.BASE_URL_ONE + m.getMediaUrl())
+//                        .diskCacheStrategy(DiskCacheStrategy.ALL)
+//                        .into(h.ivMedia);
+                h.ivMedia.setVisibility(View.GONE);
                 h.tvMessage.setVisibility(View.GONE);
-                h.layoutDoc.setVisibility(View.GONE);
-                h.ivMedia.setVisibility(View.VISIBLE);
-                h.ivPlay.setVisibility(View.VISIBLE);
-
-                Glide.with(context)
-                        .load(Constants.BASE_URL_ONE + m.getMediaUrl())
-                        .diskCacheStrategy(DiskCacheStrategy.ALL)
-                        .into(h.ivMedia);
+                h.layoutDoc.setVisibility(View.VISIBLE);
+                h.tvFileName.setText(m.getFileName());
                 break;
 
             case DOCUMENT:
