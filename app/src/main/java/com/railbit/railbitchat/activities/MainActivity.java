@@ -66,6 +66,10 @@ public class MainActivity extends AppCompatActivity {
             Log.d("TAG", "✅ Started SignalingForegroundService");
         } else {
             Log.d("TAG", "✅ SignalingForegroundService already running");
+//            Intent serviceIntent = new Intent(this, SignalingForegroundService.class);
+//            serviceIntent.putExtra("USER_ID", currentUserId);
+//
+//            ContextCompat.startForegroundService(this, serviceIntent);
         }
 
         checkNotificationPermission();

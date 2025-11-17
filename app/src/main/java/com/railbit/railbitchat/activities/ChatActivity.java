@@ -6,6 +6,8 @@ import android.app.ActivityManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -47,7 +49,11 @@ import com.railbit.railbitchat.webrtc.SignalingClient;
 import com.railbit.railbitchat.webrtc.WebRTCManager;
 
 import de.hdodenhof.circleimageview.CircleImageView;
+
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -398,6 +404,46 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
         }
     }
 
+    private File compressImage(File originalFile) throws IOException {
+
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(originalFile.getPath(), options);
+
+        int actualWidth = options.outWidth;
+        int actualHeight = options.outHeight;
+
+        int maxWidth = 1280;
+        int maxHeight = 1280;
+
+        int scale = 1;
+        while ((actualWidth / scale) > maxWidth || (actualHeight / scale) > maxHeight) {
+            scale *= 2;
+        }
+
+        BitmapFactory.Options finalOptions = new BitmapFactory.Options();
+        finalOptions.inSampleSize = scale;
+
+        Bitmap bitmap = BitmapFactory.decodeFile(originalFile.getPath(), finalOptions);
+
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        int quality = 90;
+
+        do {
+            baos.reset();
+            bitmap.compress(Bitmap.CompressFormat.JPEG, quality, baos);
+            quality -= 5;
+        } while (baos.size() > 2 * 1024 * 1024 && quality > 30);  // target ~2MB
+
+        File compressed = new File(context.getCacheDir(), "compressed_" + originalFile.getName());
+        FileOutputStream fos = new FileOutputStream(compressed);
+        fos.write(baos.toByteArray());
+        fos.close();
+
+        return compressed;
+    }
+
+
     private void uploadMedia(Uri fileUri, String type, Message.MessageType messageType) {
         progressBar.setVisibility(View.VISIBLE);
 
@@ -407,27 +453,55 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
             return;
         }
 
-        RequestBody requestFile = RequestBody.create(MediaType.parse("*/*"), file);
-        MultipartBody.Part body = MultipartBody.Part.createFormData("file", file.getName(), requestFile);
+        long maxSize = 15 * 1024 * 1024; // 15 MB
+        File finalFile = file;
 
+        try {
+//            if (file.length() > maxSize) {
+                if (type.equalsIgnoreCase("imageS")) {
+                    finalFile = compressImage(file);
+                }
+//            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            Toast.makeText(context, "Failed to compress file", Toast.LENGTH_SHORT).show();
+            progressBar.setVisibility(View.GONE);
+            return;
+        }
+
+        if (finalFile.length() > maxSize) {
+            Toast.makeText(context, "File too large even after compression (max 15 MB)", Toast.LENGTH_SHORT).show();
+            progressBar.setVisibility(View.GONE);
+            return;
+        }
+
+        RequestBody requestFile = RequestBody.create(
+                MediaType.parse("*/*"),
+                finalFile
+        );
+
+        MultipartBody.Part body = MultipartBody.Part.createFormData("file", finalFile.getName(), requestFile);
+
+        File finalFile1 = finalFile;
         apiService.uploadMedia(body, type).enqueue(new Callback<Map<String, String>>() {
             @Override
             public void onResponse(Call<Map<String, String>> call, Response<Map<String, String>> response) {
                 progressBar.setVisibility(View.GONE);
                 if (response.isSuccessful() && response.body() != null) {
                     String mediaUrl = response.body().get("url");
-                    sendMediaMessage(mediaUrl, messageType, file.getName(), file.length());
+                    sendMediaMessage(mediaUrl, messageType, finalFile1.getName(), finalFile1.length());
                 }
             }
 
             @Override
             public void onFailure(Call<Map<String, String>> call, Throwable t) {
                 progressBar.setVisibility(View.GONE);
-                Log.e("Error : ",t.getMessage());
+                Log.e("Upload Error", t.getMessage());
                 Toast.makeText(context, "Upload failed", Toast.LENGTH_SHORT).show();
             }
         });
     }
+
 
     private void sendMediaMessage(String mediaUrl, Message.MessageType messageType,
                                   String fileName, long fileSize) {

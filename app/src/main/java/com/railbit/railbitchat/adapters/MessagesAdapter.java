@@ -1,5 +1,6 @@
 package com.railbit.railbitchat.adapters;
 
+import android.app.Activity;
 import android.app.DownloadManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -29,7 +30,9 @@ import com.railbit.railbitchat.utils.Constants;
 import com.railbit.railbitchat.utils.DateTimeUtils;
 import com.railbit.railbitchat.utils.SharedPrefsManager;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class MessagesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
@@ -39,6 +42,8 @@ public class MessagesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
     private Context context;
     private List<Message> messages;
     private long currentUserId;
+    private static final Map<Long, Integer> downloadPositionMap = new HashMap<>();
+
 
     public MessagesAdapter(Context context, List<Message> messages) {
         this.context = context;
@@ -101,10 +106,29 @@ public class MessagesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
     ) {
         Message msg = messages.get(position);
 
-        if (holder instanceof SentHolder)
-            bindSent((SentHolder) holder, msg);
-        else
+//        if (holder instanceof SentHolder)
+//            bindSent((SentHolder) holder, msg);
+//        else
+//            bindReceived((ReceivedHolder) holder, msg);
+
+
+        if (holder instanceof SentHolder) {
+            SentHolder h = (SentHolder) holder;
+            bindSent(h, msg);
+
+            // Restore UI state during recycler reuse
+            if (downloadPositionMap.containsValue(position)) {
+                h.ivDownload.setVisibility(View.GONE);
+                h.downloadProgress.setVisibility(View.VISIBLE);
+            } else {
+                h.downloadProgress.setVisibility(View.GONE);
+                h.ivDownload.setVisibility(View.VISIBLE);
+            }
+
+        } else if (holder instanceof ReceivedHolder) {
             bindReceived((ReceivedHolder) holder, msg);
+        }
+
     }
 
     private void bindSent(SentHolder h, Message m) {
@@ -171,21 +195,20 @@ public class MessagesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         h.tvTime.setText(DateTimeUtils.formatMessageTime(m.getTimestamp()));
 
         h.ivDownload.setOnClickListener(v -> {
+            Toast.makeText(v.getContext(), "Download Started,Check Notification.",Toast.LENGTH_LONG).show();
             h.ivDownload.setVisibility(View.GONE);
             h.downloadProgress.setVisibility(View.VISIBLE);
+            new Handler().postDelayed(() -> {
+                h.ivDownload.setVisibility(View.VISIBLE);
+                h.downloadProgress.setVisibility(View.GONE);
+                },1000);
 
-            startDownload(h, context, m.getMediaUrl(), m.getFileName(), new DownloadCallback() {
-                @Override
-                public void onProgress(int progress) {
-                    h.downloadProgress.setIndeterminate(false);
-                    h.downloadProgress.setProgress(progress);
-                }
-                @Override
-                public void onComplete(boolean success) {
-                    // Now handled in BroadcastReceiver above, so you can leave this empty or only use for extra logic
-                }
-            });
+
+            long downloadId = startDownload(v,context, m.getMediaUrl(), m.getFileName());
+
+            downloadPositionMap.put(downloadId, h.getAdapterPosition());
         });
+
 
 
     }
@@ -252,6 +275,21 @@ public class MessagesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         }
 
         h.tvTime.setText(DateTimeUtils.formatMessageTime(m.getTimestamp()));
+
+        h.ivDownload.setOnClickListener(v -> {
+            Toast.makeText(v.getContext(), "Download Started,Check Notification.",Toast.LENGTH_LONG).show();
+            h.ivDownload.setVisibility(View.GONE);
+            h.downloadProgress.setVisibility(View.VISIBLE);
+            new Handler().postDelayed(() -> {
+                h.ivDownload.setVisibility(View.VISIBLE);
+                h.downloadProgress.setVisibility(View.GONE);
+            },1000);
+
+
+            long downloadId = startDownload(v,context, m.getMediaUrl(), m.getFileName());
+
+            downloadPositionMap.put(downloadId, h.getAdapterPosition());
+        });
     }
 
     // ----------- HOLDERS ------------
@@ -285,6 +323,9 @@ public class MessagesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         ImageView ivMedia, ivPlay;
         View layoutDoc;
 
+        ImageView ivDownload;
+        ProgressBar downloadProgress;
+
         ReceivedHolder(View v) {
             super(v);
             tvMessage = v.findViewById(R.id.tvMessage);
@@ -293,6 +334,9 @@ public class MessagesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
             tvTime = v.findViewById(R.id.tvTime);
             tvFileName = v.findViewById(R.id.tvFileName);
             layoutDoc = v.findViewById(R.id.layoutDocument);
+
+            ivDownload = v.findViewById(R.id.ivDownload);
+            downloadProgress = v.findViewById(R.id.downloadProgress);
         }
     }
 
@@ -302,10 +346,13 @@ public class MessagesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         void onComplete(boolean success);
     }
 
-    public static void startDownload(SentHolder h, Context context, String fileUrl, String fileName, DownloadCallback callback) {
-        DownloadManager.Request request = new DownloadManager.Request(Uri.parse(Constants.BASE_URL_ONE + fileUrl));
+    public static long startDownload(View v,Context context, String fileUrl, String fileName) {
+
+        DownloadManager.Request request =
+                new DownloadManager.Request(Uri.parse(Constants.BASE_URL_ONE + fileUrl));
+
         request.setTitle(fileName);
-        request.setDescription("Downloading file...");
+        request.setDescription("Downloading...");
         request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
         request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
 
@@ -315,28 +362,41 @@ public class MessagesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         BroadcastReceiver receiver = new BroadcastReceiver() {
             @Override
             public void onReceive(Context ctx, Intent intent) {
-                long id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
-                if (id == downloadId) {
-                    // Use handler to update UI on the main thread
+
+                long finishedId = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
+
+                if (downloadPositionMap.containsKey(finishedId)) {
+
+                    int pos = downloadPositionMap.get(finishedId);
+                    downloadPositionMap.remove(finishedId);
+
                     new Handler(Looper.getMainLooper()).post(() -> {
-                        h.downloadProgress.setVisibility(View.GONE);
-                        h.ivDownload.setVisibility(View.VISIBLE);
-                        Toast.makeText(context, "Download Complete", Toast.LENGTH_SHORT).show();
+                        if (context instanceof Activity) {
+                            ((Activity) context).runOnUiThread(() -> {
+                                ((Activity) context).runOnUiThread(() -> {
+                                    // force adapter to rebind UI
+                                    ((Activity) context)
+                                            .runOnUiThread(() -> {
+                                                Toast.makeText(v.getContext(), "Download complete", Toast.LENGTH_SHORT).show();
+                                            });
+                                });
+                            });
+                        }
                     });
-                    callback.onComplete(true);
-                    try {
-                        ctx.unregisterReceiver(this);
-                    } catch (Exception ignored) { }
                 }
+
+                try { ctx.unregisterReceiver(this); } catch (Exception ignored) {}
             }
         };
 
         ContextCompat.registerReceiver(
-                context.getApplicationContext(),
+                context,
                 receiver,
                 new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
                 ContextCompat.RECEIVER_NOT_EXPORTED
         );
+
+        return downloadId;
     }
 
 
