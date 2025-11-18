@@ -347,6 +347,7 @@ public class VideoCallActivity extends AppCompatActivity {
             return;
         }
 
+
 // ✅ Set callback IMMEDIATELY - BEFORE WebRTC initialization
         WebRTCManager.getInstance().setCallback(new SignalingClient.SignalingCallback() {
             @Override

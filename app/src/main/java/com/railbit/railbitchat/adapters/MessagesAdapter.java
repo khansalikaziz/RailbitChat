@@ -117,13 +117,13 @@ public class MessagesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
             bindSent(h, msg);
 
             // Restore UI state during recycler reuse
-            if (downloadPositionMap.containsValue(position)) {
-                h.ivDownload.setVisibility(View.GONE);
-                h.downloadProgress.setVisibility(View.VISIBLE);
-            } else {
-                h.downloadProgress.setVisibility(View.GONE);
-                h.ivDownload.setVisibility(View.VISIBLE);
-            }
+//            if (downloadPositionMap.containsValue(position)) {
+//                h.ivDownload.setVisibility(View.GONE);
+//                h.downloadProgress.setVisibility(View.VISIBLE);
+//            } else {
+//                h.downloadProgress.setVisibility(View.GONE);
+//                h.ivDownload.setVisibility(View.VISIBLE);
+//            }
 
         } else if (holder instanceof ReceivedHolder) {
             bindReceived((ReceivedHolder) holder, msg);

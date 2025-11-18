@@ -5,6 +5,7 @@ import android.util.Log;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.railbit.railbitchat.models.SignalingMessage;
+import com.railbit.railbitchat.utils.Constants;
 
 import org.webrtc.IceCandidate;
 import org.webrtc.SessionDescription;
@@ -22,7 +23,8 @@ import ua.naiksoftware.stomp.dto.LifecycleEvent;
 public class SignalingClient {
 
     private static final String TAG = "SignalingClient";
-    private static final String WS_URL = "ws://192.168.1.211:8080/ws/websocket";
+//    private static final String WS_URL = "ws://192.168.1.211:8080/ws/websocket";
+private static final String WS_URL = Constants.WS_URL;
 
     private StompClient stompClient;
     private CompositeDisposable compositeDisposable;
