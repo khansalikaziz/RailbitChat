@@ -1,9 +1,11 @@
 package com.railbit.railbitchat.notification;
 
+import android.app.Activity;
 import android.app.Application;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.os.Build;
+import android.os.Bundle;
 import android.util.Log;
 
 import com.railbit.railbitchat.api.ApiClient;
@@ -16,7 +18,7 @@ import retrofit2.Response;
 public class MyApplication extends Application {
 
     public static final String CHANNEL_ID = "call_channel";
-
+    private static Activity currentActivity = null;
     @Override
     public void onCreate() {
         super.onCreate();
@@ -34,6 +36,30 @@ public class MyApplication extends Application {
                 Log.w("Warmup", "Warmup failed (normal on first run): " + e.getMessage());
             }
         }).start();
+
+        registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
+            @Override
+            public void onActivityResumed(Activity activity) {
+                currentActivity = activity;
+            }
+
+            @Override
+            public void onActivityPaused(Activity activity) {
+                if (currentActivity == activity) {
+                    currentActivity = null;
+                }
+            }
+
+            // Other lifecycle methods can be left empty
+            @Override public void onActivityCreated(Activity activity, Bundle bundle) {}
+            @Override public void onActivityStarted(Activity activity) {}
+            @Override public void onActivityStopped(Activity activity) {}
+            @Override public void onActivitySaveInstanceState(Activity activity, Bundle bundle) {}
+            @Override public void onActivityDestroyed(Activity activity) {}
+        });
+    }
+    public static Activity getCurrentActivity() {
+        return currentActivity;
     }
 
     private void createNotificationChannel() {

@@ -169,6 +169,10 @@ public interface ApiService {
     @POST("api/app/upload")
     Call<UploadResponse> uploadDocument(@Part MultipartBody.Part file);
 
+    @PUT("api/chats/{chatId}/read/{userId}")
+    Call<Void> markChatMessagesRead(@Path("chatId") long chatId, @Path("userId") long userId);
+
+
 
     // Auth Response Model
     class AuthResponse {

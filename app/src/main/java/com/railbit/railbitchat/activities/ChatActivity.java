@@ -39,6 +39,7 @@ import com.railbit.railbitchat.api.ApiService;
 import com.railbit.railbitchat.api.WebSocketClient;
 import com.railbit.railbitchat.models.Chat;
 import com.railbit.railbitchat.models.Message;
+import com.railbit.railbitchat.notification.MyApplication;
 import com.railbit.railbitchat.services.SignalingForegroundService;
 import com.railbit.railbitchat.utils.Constants;
 import com.railbit.railbitchat.utils.DateTimeUtils;
@@ -289,6 +290,7 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
         message.setContent(msg);
         message.setMessageType(Message.MessageType.TEXT);
         progressBar.setVisibility(View.VISIBLE);
+
         WebSocketClient.getInstance().sendMessage(message);
         etMessage.setText("");
     }
@@ -526,7 +528,34 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
 
     @Override
     public void onMessageReceived(Message message) {
+        long currentUserId = SharedPrefsManager.getInstance(getApplicationContext()).getUserId();
+        long senderId = message.getSenderId();
+
+        Log.d("IDS", String.valueOf("Current User ID: " + currentUserId + " Sender ID: " + senderId + ",Reciever Id:"+receiverId));
+        Activity currentActivity = MyApplication.getCurrentActivity();
+
+        if (currentActivity != null) {
+            String activityName = currentActivity.getClass().getSimpleName();
+            // For example:
+            if (activityName.equals("ChatActivity") && senderId!= currentUserId) {
+                apiService.markChatMessagesRead(chatId, currentUserId)
+                        .enqueue(new Callback<Void>() {
+                            @Override
+                            public void onResponse(Call<Void> call, Response<Void> response) {
+                                // On success, update chat object's unreadCount to 0 and refresh UI
+//                                notifyDataSetChanged();  // or update specific item
+                            }
+
+                            @Override
+                            public void onFailure(Call<Void> call, Throwable t) {
+                                // Handle failure, maybe log or show message
+                            }
+                        });
+            }
+        }
+        
         runOnUiThread(() -> {
+            Toast.makeText(getApplicationContext(),"Message Recieved",Toast.LENGTH_LONG).show();
             messageList.add(message);
             messagesAdapter.notifyItemInserted(messageList.size() - 1);
             recyclerView.scrollToPosition(messageList.size() - 1);

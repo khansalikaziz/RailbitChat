@@ -112,6 +112,24 @@ public class ChatsFragment extends Fragment {
             @Override
             public void onChatClick(Chat chat) {
                 // Handle chat click
+                long chatId = chat.getId();
+                long currentUserId = SharedPrefsManager.getInstance(getContext()).getUserId();
+
+                apiService.markChatMessagesRead(chatId, currentUserId)
+                        .enqueue(new Callback<Void>() {
+                            @Override
+                            public void onResponse(Call<Void> call, Response<Void> response) {
+                                // On success, update chat object's unreadCount to 0 and refresh UI
+                                chat.setUnreadCount(0);
+//                                notifyDataSetChanged();  // or update specific item
+                            }
+
+                            @Override
+                            public void onFailure(Call<Void> call, Throwable t) {
+                                // Handle failure, maybe log or show message
+                            }
+                        });
+
                 openChatActivity(chat, false);
             }
 
@@ -388,6 +406,7 @@ public class ChatsFragment extends Fragment {
     public void onStart() {
         super.onStart();
         loadChats();
+
     }
 
 

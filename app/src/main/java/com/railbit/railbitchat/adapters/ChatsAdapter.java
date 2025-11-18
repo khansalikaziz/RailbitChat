@@ -309,6 +309,7 @@ public class ChatsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
     static class ChatViewHolder extends RecyclerView.ViewHolder {
         CircleImageView ivProfile;
         TextView tvName, tvLastMessage, tvTime, tvUnreadCount;
+
         View viewOnlineIndicator;
 
         public ChatViewHolder(@NonNull View itemView) {

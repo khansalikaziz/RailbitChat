@@ -140,6 +140,7 @@ public class MessagesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
                 h.layoutDoc.setVisibility(View.GONE);
                 h.tvMessage.setVisibility(View.VISIBLE);
                 h.tvMessage.setText(m.getContent());
+                h.ivStatus.setImageResource(m.getStatus() == Message.MessageStatus.READ ? R.drawable.ic_check : R.drawable.check_unread);
                 break;
 
             case IMAGE:
