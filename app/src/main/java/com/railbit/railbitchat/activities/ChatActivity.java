@@ -533,11 +533,12 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
 
         Log.d("IDS", String.valueOf("Current User ID: " + currentUserId + " Sender ID: " + senderId + ",Reciever Id:"+receiverId));
         Activity currentActivity = MyApplication.getCurrentActivity();
-
+        boolean isOpen = false;
         if (currentActivity != null) {
             String activityName = currentActivity.getClass().getSimpleName();
             // For example:
             if (activityName.equals("ChatActivity") && senderId!= currentUserId) {
+                isOpen = true;
                 apiService.markChatMessagesRead(chatId, currentUserId)
                         .enqueue(new Callback<Void>() {
                             @Override
@@ -553,13 +554,13 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
                         });
             }
         }
-        
         runOnUiThread(() -> {
-            Toast.makeText(getApplicationContext(),"Message Recieved",Toast.LENGTH_LONG).show();
-            messageList.add(message);
-            messagesAdapter.notifyItemInserted(messageList.size() - 1);
-            recyclerView.scrollToPosition(messageList.size() - 1);
-            progressBar.setVisibility(View.GONE);
+//                    message.setStatus(Message.MessageStatus.READ);
+                    messageList.add(message);
+                    messagesAdapter.notifyItemInserted(messageList.size() - 1);
+                    recyclerView.scrollToPosition(messageList.size() - 1);
+                    progressBar.setVisibility(View.GONE);
+
         });
     }
 
