@@ -380,11 +380,11 @@ public class VideoCallActivity extends AppCompatActivity {
                         signalingClient.endCallSession();
                     }
 
-                    if (!isMainActivityInStack()) {
-                        Intent intent = new Intent(VideoCallActivity.this, MainActivity.class);
-                        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
-                        startActivity(intent);
-                    }
+//                    if (!isMainActivityInStack()) {
+//                        Intent intent = new Intent(VideoCallActivity.this, MainActivity.class);
+//                        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+//                        startActivity(intent);
+//                    }
 
                     finish();
                     // Navigate sender back to MainActivity
@@ -414,11 +414,11 @@ public class VideoCallActivity extends AppCompatActivity {
                     Toast.makeText(VideoCallActivity.this, "Call ended", Toast.LENGTH_SHORT).show();
 
                     // ✅ Check if already in MainActivity before navigating
-                    if (!isMainActivityInStack()) {
-                        Intent intent = new Intent(VideoCallActivity.this, MainActivity.class);
-                        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
-                        startActivity(intent);
-                    }
+//                    if (!isMainActivityInStack()) {
+//                        Intent intent = new Intent(VideoCallActivity.this, MainActivity.class);
+//                        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+//                        startActivity(intent);
+//                    }
 
                     finish();
                 });
