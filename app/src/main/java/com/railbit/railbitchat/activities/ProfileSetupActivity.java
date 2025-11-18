@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -26,6 +27,8 @@ import com.railbit.railbitchat.models.RegisterRequest;
 import com.railbit.railbitchat.models.User;
 import com.railbit.railbitchat.utils.SharedPrefsManager;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -99,7 +102,11 @@ public class ProfileSetupActivity extends AppCompatActivity {
                         if (bitmap != null) {
                             profileImageUri = getImageUri(bitmap);
                             displayImage(profileImageUri);
-                            convertBitmapToBase64(bitmap);
+                            try {
+                                convertBitmapToBase64(bitmap);
+                            } catch (IOException e) {
+                                throw new RuntimeException(e);
+                            }
                         }
                     }
                 });
@@ -193,11 +200,11 @@ public class ProfileSetupActivity extends AppCompatActivity {
         }
     }
 
-    private void convertBitmapToBase64(Bitmap bitmap) {
+    private void convertBitmapToBase64(Bitmap bitmap) throws IOException {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         bitmap.compress(Bitmap.CompressFormat.JPEG, 80, baos);
         byte[] imageBytes = baos.toByteArray();
-        profilePictureBase64 = android.util.Base64.encodeToString(imageBytes, android.util.Base64.NO_WRAP);
+        profilePictureBase64 = compressImageBase64(android.util.Base64.encodeToString(imageBytes, android.util.Base64.NO_WRAP));
     }
 
     private Uri getImageUri(Bitmap bitmap) {
@@ -277,4 +284,48 @@ public class ProfileSetupActivity extends AppCompatActivity {
         progressBar.setVisibility(android.view.View.GONE);
         btnComplete.setEnabled(true);
     }
+
+    private String compressImageBase64(String base64Input) throws IOException {
+        // Decode the input Base64 string to byte array
+        byte[] decodedBytes = android.util.Base64.decode(base64Input, android.util.Base64.DEFAULT);
+
+        // Decode byte array to Bitmap with bounds only, to get dimensions
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inJustDecodeBounds = true;
+        BitmapFactory.decodeByteArray(decodedBytes, 0, decodedBytes.length, options);
+
+        int actualWidth = options.outWidth;
+        int actualHeight = options.outHeight;
+
+        int maxWidth = 1280;
+        int maxHeight = 1280;
+
+        int scale = 1;
+        while ((actualWidth / scale) > maxWidth || (actualHeight / scale) > maxHeight) {
+            scale *= 2;
+        }
+
+        // Decode bitmap with sample size for compression
+        BitmapFactory.Options finalOptions = new BitmapFactory.Options();
+        finalOptions.inSampleSize = scale;
+
+        Bitmap bitmap = BitmapFactory.decodeByteArray(decodedBytes, 0, decodedBytes.length, finalOptions);
+
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        int quality = 90;
+
+        do {
+            baos.reset();
+            bitmap.compress(Bitmap.CompressFormat.JPEG, quality, baos);
+            quality -= 5;
+        } while (baos.size() > 2 * 1024 * 1024 && quality > 30);  // target ~2MB
+
+        // Convert compressed image to Base64 string
+        byte[] compressedBytes = baos.toByteArray();
+        String base64Output = android.util.Base64.encodeToString(compressedBytes, android.util.Base64.DEFAULT);
+
+        return base64Output;
+    }
+
+
 }

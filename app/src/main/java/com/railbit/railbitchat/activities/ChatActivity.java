@@ -288,7 +288,7 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
         message.setChatId(chatId);
         message.setContent(msg);
         message.setMessageType(Message.MessageType.TEXT);
-
+        progressBar.setVisibility(View.VISIBLE);
         WebSocketClient.getInstance().sendMessage(message);
         etMessage.setText("");
     }
@@ -530,6 +530,7 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
             messageList.add(message);
             messagesAdapter.notifyItemInserted(messageList.size() - 1);
             recyclerView.scrollToPosition(messageList.size() - 1);
+            progressBar.setVisibility(View.GONE);
         });
     }
 
