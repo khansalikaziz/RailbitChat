@@ -11,6 +11,7 @@ import android.os.Build;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -105,6 +106,7 @@ public class MessagesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
             int position
     ) {
         Message msg = messages.get(position);
+//        Log.d("status1",msg.getStatus().name());
 
 //        if (holder instanceof SentHolder)
 //            bindSent((SentHolder) holder, msg);
@@ -157,7 +159,7 @@ public class MessagesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
                 h.tvMessage.setVisibility(View.GONE);
                 h.layoutDoc.setVisibility(View.VISIBLE);
                 h.tvFileName.setText(m.getFileName());
-
+                h.ivStatus.setImageResource(m.getStatus() == Message.MessageStatus.READ ? R.drawable.ic_check : R.drawable.check_unread);
                 break;
 
             case VIDEO:
@@ -175,6 +177,8 @@ public class MessagesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
                 h.tvMessage.setVisibility(View.GONE);
                 h.layoutDoc.setVisibility(View.VISIBLE);
                 h.tvFileName.setText(m.getFileName());
+                h.ivStatus.setImageResource(m.getStatus() == Message.MessageStatus.READ ? R.drawable.ic_check : R.drawable.check_unread);
+
                 break;
 
             case DOCUMENT:
@@ -182,6 +186,8 @@ public class MessagesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
                 h.tvMessage.setVisibility(View.GONE);
                 h.layoutDoc.setVisibility(View.VISIBLE);
                 h.tvFileName.setText(m.getFileName());
+                h.ivStatus.setImageResource(m.getStatus() == Message.MessageStatus.READ ? R.drawable.ic_check : R.drawable.check_unread);
+
                 break;
 
             case AUDIO:
@@ -190,6 +196,8 @@ public class MessagesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
                 h.tvMessage.setVisibility(View.GONE);
                 h.layoutDoc.setVisibility(View.VISIBLE);
                 h.tvFileName.setText("Voice Message");
+                h.ivStatus.setImageResource(m.getStatus() == Message.MessageStatus.READ ? R.drawable.ic_check : R.drawable.check_unread);
+
                 break;
         }
 

@@ -11,6 +11,8 @@ import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.MediaStore;
 import android.util.Log;
 import android.view.Menu;
@@ -96,6 +98,31 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
     private Long currentUserId;
 
     private Uri cameraImageUri;
+
+    //handler
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable runnable = new Runnable() {
+        @Override
+        public void run() {
+            // Call your method here
+            loadMessagesUpdate();
+
+
+            // Schedule next execution after 5 seconds (5000 ms)
+            handler.postDelayed(this, 5000);
+        }
+    };
+
+    // Start the repeating task
+    public void startRepeatingTask() {
+        runnable.run();
+    }
+
+    // Stop the repeating task when needed
+    public void stopRepeatingTask() {
+        handler.removeCallbacks(runnable);
+    }
+    //handler
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -253,6 +280,31 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
             @Override
             public void onFailure(Call<List<Message>> call, Throwable t) {
                 progressBar.setVisibility(View.GONE);
+            }
+        });
+    }
+
+    private void loadMessagesUpdate() {
+
+        apiService.getChatMessages(chatId).enqueue(new Callback<List<Message>>() {
+            @Override
+            public void onResponse(Call<List<Message>> call, Response<List<Message>> response) {
+
+//                progressBar.setVisibility(View.GONE);
+
+                if (response.isSuccessful() && response.body() != null) {
+
+                    messageList.clear();
+                    messageList.addAll(response.body());
+
+                    messagesAdapter.notifyDataSetChanged();
+//                    recyclerView.scrollToPosition(messageList.size() - 1);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<List<Message>> call, Throwable t) {
+//                progressBar.setVisibility(View.GONE);
             }
         });
     }
@@ -533,12 +585,10 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
 
         Log.d("IDS", String.valueOf("Current User ID: " + currentUserId + " Sender ID: " + senderId + ",Reciever Id:"+receiverId));
         Activity currentActivity = MyApplication.getCurrentActivity();
-        boolean isOpen = false;
         if (currentActivity != null) {
             String activityName = currentActivity.getClass().getSimpleName();
             // For example:
             if (activityName.equals("ChatActivity") && senderId!= currentUserId) {
-                isOpen = true;
                 apiService.markChatMessagesRead(chatId, currentUserId)
                         .enqueue(new Callback<Void>() {
                             @Override
@@ -554,8 +604,11 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
                         });
             }
         }
+//        final boolean finalIsOpen = isOpen1;
         runOnUiThread(() -> {
-//                    message.setStatus(Message.MessageStatus.READ);
+//                    if(!finalIsOpen){
+//                        message.setStatus(Message.MessageStatus.READ);
+//                    }
                     messageList.add(message);
                     messagesAdapter.notifyItemInserted(messageList.size() - 1);
                     recyclerView.scrollToPosition(messageList.size() - 1);
@@ -585,5 +638,30 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
             return true;
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        startRepeatingTask();
+    }
+
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        startRepeatingTask();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        stopRepeatingTask();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        stopRepeatingTask();
     }
 }

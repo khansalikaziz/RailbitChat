@@ -4,10 +4,13 @@ import android.app.Activity;
 import android.app.Application;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 
+import com.railbit.railbitchat.activities.SplashActivity;
 import com.railbit.railbitchat.api.ApiClient;
 import com.railbit.railbitchat.api.ApiService;
 
@@ -19,6 +22,7 @@ public class MyApplication extends Application {
 
     public static final String CHANNEL_ID = "call_channel";
     private static Activity currentActivity = null;
+
     @Override
     public void onCreate() {
         super.onCreate();

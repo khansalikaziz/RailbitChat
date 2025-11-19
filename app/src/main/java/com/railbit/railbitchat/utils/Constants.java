@@ -31,6 +31,7 @@ public class Constants {
     // Shared Preferences
     public static final String PREF_NAME = "WhatsAppPrefs";
     public static final String KEY_TOKEN = "auth_token";
+    public static final String KEY_TOKEN_EXPIRY = "expiry_time";
     public static final String KEY_USER_ID = "user_id";
     public static final String KEY_USER_NAME = "user_name";
     public static final String KEY_USER_PHONE = "user_phone";

@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.ActivityManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -45,6 +46,8 @@ public class MainActivity extends AppCompatActivity {
     private Handler mainHandler;
 
     private Long currentUserId;
+
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -262,4 +265,6 @@ public class MainActivity extends AppCompatActivity {
     public void updateConnectionStatus(boolean connected) {
         updateConnectionUI(connected);
     }
+
+
 }

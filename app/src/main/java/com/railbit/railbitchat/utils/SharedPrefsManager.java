@@ -10,6 +10,7 @@ public class SharedPrefsManager {
     private SharedPreferences sharedPreferences;
     private SharedPreferences.Editor editor;
 
+
     private SharedPrefsManager(Context context) {
         sharedPreferences = context.getSharedPreferences(Constants.PREF_NAME, Context.MODE_PRIVATE);
         editor = sharedPreferences.edit();
@@ -23,15 +24,20 @@ public class SharedPrefsManager {
     }
 
     // Token Management
-    public void saveToken(String token) {
+    public void saveToken(String token, long expiryTimeMillis) {
         editor.putString(Constants.KEY_TOKEN, token);
+        editor.putLong(Constants.KEY_TOKEN_EXPIRY, expiryTimeMillis); // Save expiry time as millis timestamp
         editor.apply();
     }
+
 
     public String getToken() {
         return sharedPreferences.getString(Constants.KEY_TOKEN, null);
     }
 
+    public long getTokenExpiry() {
+        return sharedPreferences.getLong(Constants.KEY_TOKEN_EXPIRY, 0L);
+    }
     // User Data Management
     public void saveUserData(Long userId, String name, String phone, String email, String profile) {
         editor.putLong(Constants.KEY_USER_ID, userId);
@@ -70,6 +76,15 @@ public class SharedPrefsManager {
     // Clear all data
     public void clearData() {
         editor.clear();
+        editor.apply();
+    }
+
+    public boolean getBoolean(String key, boolean defaultValue) {
+        return sharedPreferences.getBoolean(key, defaultValue);
+    }
+
+    public void putBoolean(String key, boolean value) {
+        editor.putBoolean(key, value);
         editor.apply();
     }
 }

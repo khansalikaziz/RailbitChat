@@ -129,7 +129,10 @@ public class OtpVerificationActivity extends AppCompatActivity {
 
                     // Save token and user data
                     SharedPrefsManager prefsManager = SharedPrefsManager.getInstance(OtpVerificationActivity.this);
-                    prefsManager.saveToken(authResponse.getToken());
+                    long expiryTime = System.currentTimeMillis() + 86400000;
+//                    long expiryTime = System.currentTimeMillis() + 15000;
+
+                    prefsManager.saveToken(authResponse.getToken(),expiryTime);
 
                     User user = authResponse.getUser();
 
