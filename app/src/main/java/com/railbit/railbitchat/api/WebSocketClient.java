@@ -15,6 +15,8 @@ import ua.naiksoftware.stomp.dto.StompHeader;
 import java.util.ArrayList;
 import java.util.List;
 
+
+
 public class WebSocketClient {
 
     private static final String TAG = "WebSocketClient";
@@ -23,6 +25,8 @@ public class WebSocketClient {
     private CompositeDisposable compositeDisposable;
     private Gson gson;
     private boolean isConnected = false;
+
+    private String savedToken;
 
     private WebSocketClient() {
         compositeDisposable = new CompositeDisposable();
@@ -37,6 +41,7 @@ public class WebSocketClient {
     }
 
     public void connect(String token) {
+        this.savedToken = token;
         if (stompClient != null && isConnected) {
             return;
         }
@@ -150,6 +155,7 @@ public class WebSocketClient {
         }
         if (compositeDisposable != null) {
             compositeDisposable.dispose();
+            compositeDisposable = new CompositeDisposable();
         }
         isConnected = false;
     }
@@ -165,5 +171,17 @@ public class WebSocketClient {
 
     public interface CallListener {
         void onCallSignalReceived(String signal);
+    }
+    public void reconnect() {
+        Log.d(TAG, "Attempting to reconnect...");
+        // First, disconnect cleanly to ensure no "zombie" sockets remain
+        disconnect();
+
+        // Then connect again using the saved token
+        if (savedToken != null) {
+            connect(savedToken);
+        } else {
+            Log.e(TAG, "Cannot reconnect: Token is null");
+        }
     }
 }

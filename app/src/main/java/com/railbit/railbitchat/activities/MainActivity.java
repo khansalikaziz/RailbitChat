@@ -6,6 +6,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkRequest;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -30,6 +33,7 @@ import com.railbit.railbitchat.services.SignalingForegroundService;
 import com.railbit.railbitchat.utils.SharedPrefsManager;
 import com.railbit.railbitchat.webrtc.SignalingClient;
 import com.railbit.railbitchat.webrtc.WebRTCManager;
+
 
 public class MainActivity extends AppCompatActivity {
 
@@ -78,6 +82,8 @@ public class MainActivity extends AppCompatActivity {
         checkNotificationPermission();
         observeSignalingState();
         connectWebSocket();
+
+        registerNetworkCallback();
     }
 
 
@@ -242,6 +248,7 @@ public class MainActivity extends AppCompatActivity {
         // Re-check signaling state when app resumes
         observeSignalingState();
         connectWebSocket();
+        registerNetworkCallback();
     }
 
     @Override
@@ -267,4 +274,32 @@ public class MainActivity extends AppCompatActivity {
     }
 
 
+    private void registerNetworkCallback() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            try {
+                ConnectivityManager connectivityManager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+
+                NetworkRequest.Builder builder = new NetworkRequest.Builder();
+
+                connectivityManager.registerNetworkCallback(builder.build(), new ConnectivityManager.NetworkCallback() {
+                    @Override
+                    public void onAvailable(Network network) {
+                        // Network is now available (e.g., switched from Offline -> WiFi, or Data -> WiFi)
+                        Log.d("NetworkCheck", "Network Available - Triggering Reconnect");
+
+                        // Trigger the reconnect on the WebSocketClient
+                        WebSocketClient.getInstance().reconnect();
+                    }
+
+                    @Override
+                    public void onLost(Network network) {
+                        Log.d("NetworkCheck", "Network Lost");
+                        // Optional: Update UI to show "Connecting..."
+                    }
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+    }
 }
