@@ -351,6 +351,33 @@ private static final String WS_URL = Constants.WS_URL;
             subscribeToCallEvents();
         }
     }
+    public void resubscribe() {
+        Log.d(TAG, "🔄 Resubscribing to topics after network change...");
+
+        // 1. Check if we have a client instance
+        if (stompClient == null) {
+            Log.e(TAG, "❌ Cannot resubscribe: StompClient is null");
+            return;
+        }
+
+        // 2. If the client is not connected, we need to Connect again entirely.
+        if (!stompClient.isConnected()) {
+            Log.d(TAG, "⚠️ StompClient disconnected. Triggering full connect().");
+            connect(); // This will handle connection + subscribing in the OPENED event
+            return;
+        }
+
+        // 3. If we ARE connected, but just lost subscriptions (e.g. clear() was called),
+        // we need to clear any dead disposables and subscribe again.
+        if (compositeDisposable != null) {
+            compositeDisposable.clear();
+        } else {
+            compositeDisposable = new CompositeDisposable();
+        }
+
+        // 4. Re-run the internal subscription logic
+        subscribeToCallEvents();
+    }
 
 
 }

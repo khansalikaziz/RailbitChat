@@ -105,7 +105,7 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
         @Override
         public void run() {
             // Call your method here
-            loadMessagesUpdate();
+//            loadMessagesUpdate();
 
 
             // Schedule next execution after 5 seconds (5000 ms)
@@ -155,12 +155,27 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
     }
 
     private void startVideoCall() {
+        // Check Connection First
+        if (!WebSocketClient.getInstance().isConnected()) {
+            Toast.makeText(context, "Connecting to server... try again in a moment", Toast.LENGTH_SHORT).show();
+            WebSocketClient.getInstance().reconnect();
+            return;
+        }
+
         VideoCallActivity.start(this, receiverId, receiverName, null, "VIDEO", false);
     }
 
     private void startAudioCall() {
+        // Check Connection First
+        if (!WebSocketClient.getInstance().isConnected()) {
+            Toast.makeText(context, "Connecting to server... try again in a moment", Toast.LENGTH_SHORT).show();
+            WebSocketClient.getInstance().reconnect();
+            return;
+        }
+
         VideoCallActivity.start(this, receiverId, receiverName, null, "AUDIO", false);
     }
+
 
     private void observeSignalingState() {
         SignalingClient signalingClient = WebRTCManager.getInstance().getSignalingClient();
@@ -171,11 +186,11 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
     }
 
     private void updateConnectionUI(boolean connected) {
-        Toast.makeText(
-                getApplicationContext(),
-                connected ? "Online" : "Offline",
-                Toast.LENGTH_SHORT
-        ).show();
+//        Toast.makeText(
+//                getApplicationContext(),
+//                connected ? "Online" : "Offline",
+//                Toast.LENGTH_SHORT
+//        ).show();
     }
 
     private void checkNotificationPermission() {
@@ -224,14 +239,28 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
 
     private void setupToolbar() {
         setSupportActionBar(toolbar);
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+            getSupportActionBar().setDisplayShowTitleEnabled(false); // Use custom views
+        }
+
+        toolbar.setNavigationOnClickListener(v -> onBackPressed());
 
         tvName.setText(receiverName);
         tvStatus.setText(DateTimeUtils.getLastSeenText(lastSeen, isOnline));
 
+        // Add click listener to Status to force reconnect manually if stuck
+        tvStatus.setOnClickListener(v -> {
+            if(!WebSocketClient.getInstance().isConnected()){
+                Toast.makeText(context, "Reconnecting...", Toast.LENGTH_SHORT).show();
+                WebSocketClient.getInstance().reconnect();
+            }
+        });
+
         if (receiverProfile != null) {
             Glide.with(this)
                     .load(receiverProfile)
-                    .diskCacheStrategy(DiskCacheStrategy.ALL)   // ⭐ OPTIMIZATION
+                    .diskCacheStrategy(DiskCacheStrategy.ALL)
                     .into(ivProfile);
         }
     }
@@ -343,8 +372,10 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
         message.setMessageType(Message.MessageType.TEXT);
         progressBar.setVisibility(View.VISIBLE);
 
+
         WebSocketClient.getInstance().sendMessage(message);
         etMessage.setText("");
+
     }
 
     private void showAttachmentOptions() {
@@ -580,6 +611,23 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
 
     @Override
     public void onMessageReceived(Message message) {
+        runOnUiThread(() -> {
+            messageList.add(message);
+            messagesAdapter.notifyItemInserted(messageList.size() - 1);
+            recyclerView.scrollToPosition(messageList.size() - 1);
+            progressBar.setVisibility(View.GONE);
+
+        });
+        Handler handler = new Handler(Looper.getMainLooper());
+        handler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                // Code to run after 2 seconds
+                loadMessagesUpdate();
+            }
+        }, 5000);  // 2000 milliseconds = 2 seconds
+
+
         long currentUserId = SharedPrefsManager.getInstance(getApplicationContext()).getUserId();
         long senderId = message.getSenderId();
 
@@ -595,26 +643,30 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
                             public void onResponse(Call<Void> call, Response<Void> response) {
                                 // On success, update chat object's unreadCount to 0 and refresh UI
 //                                notifyDataSetChanged();  // or update specific item
+
+
                             }
 
                             @Override
                             public void onFailure(Call<Void> call, Throwable t) {
                                 // Handle failure, maybe log or show message
+
+                                loadMessagesUpdate();
                             }
                         });
             }
         }
 //        final boolean finalIsOpen = isOpen1;
-        runOnUiThread(() -> {
-//                    if(!finalIsOpen){
-//                        message.setStatus(Message.MessageStatus.READ);
-//                    }
-                    messageList.add(message);
-                    messagesAdapter.notifyItemInserted(messageList.size() - 1);
-                    recyclerView.scrollToPosition(messageList.size() - 1);
-                    progressBar.setVisibility(View.GONE);
-
-        });
+//        runOnUiThread(() -> {
+////                    if(!finalIsOpen){
+////                        message.setStatus(Message.MessageStatus.READ);
+////                    }
+//                    messageList.add(message);
+//                    messagesAdapter.notifyItemInserted(messageList.size() - 1);
+//                    recyclerView.scrollToPosition(messageList.size() - 1);
+//                    progressBar.setVisibility(View.GONE);
+//
+//        });
     }
 
     @Override
@@ -650,8 +702,34 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
     @Override
     protected void onResume() {
         super.onResume();
+
+        // 1. Start polling for messages (existing logic)
         startRepeatingTask();
+
+        // 2. CRITICAL FIX: Check WebSocket Connection
+        // If we are offline, force a reconnect immediately so calls will work.
+        if (!WebSocketClient.getInstance().isConnected()) {
+            Log.d(TAG, "ChatActivity: WebSocket disconnected, reconnecting...");
+            WebSocketClient.getInstance().reconnect();
+            updateConnectionUI(false); // Show "Offline" temporarily
+        } else {
+            updateConnectionUI(true);  // Show "Online"
+        }
+
+        // 3. Re-verify Signaling Client for WebRTC
+        SignalingClient signalingClient = WebRTCManager.getInstance().getSignalingClient();
+        if (signalingClient != null && !signalingClient.isConnected()) {
+            // If using a custom resubscribe method we added earlier
+            signalingClient.resubscribe();
+        }
     }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        stopRepeatingTask(); // Save battery/resources
+    }
+
 
     @Override
     protected void onDestroy() {
@@ -659,9 +737,5 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
         stopRepeatingTask();
     }
 
-    @Override
-    protected void onPause() {
-        super.onPause();
-        stopRepeatingTask();
-    }
+
 }

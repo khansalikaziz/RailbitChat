@@ -144,9 +144,9 @@ public class MainActivity extends AppCompatActivity {
     private void updateConnectionUI(boolean connected) {
 
         if (connected) {
-            Toast.makeText(getApplicationContext(),"● Online",Toast.LENGTH_LONG).show();
+//            Toast.makeText(getApplicationContext(),"● Online",Toast.LENGTH_LONG).show();
         } else {
-            Toast.makeText(getApplicationContext(),"● Offline",Toast.LENGTH_LONG).show();
+//            Toast.makeText(getApplicationContext(),"● Offline",Toast.LENGTH_LONG).show();
             if (!isServiceRunning(SignalingForegroundService.class)) {
                 Intent serviceIntent = new Intent(this, SignalingForegroundService.class);
                 serviceIntent.putExtra("USER_ID", currentUserId);
@@ -156,6 +156,7 @@ public class MainActivity extends AppCompatActivity {
             } else {
                 Log.d("TAG", "✅ SignalingForegroundService already running");
             }
+
         }
     }
 
@@ -249,6 +250,24 @@ public class MainActivity extends AppCompatActivity {
         observeSignalingState();
         connectWebSocket();
         registerNetworkCallback();
+
+        if (!WebSocketClient.getInstance().isConnected()) {
+            Log.d("TAG", "MainActivity: WebSocket disconnected, reconnecting...");
+            WebSocketClient.getInstance().reconnect();
+            updateConnectionUI(false); // Show "Offline" temporarily
+//            Toast.makeText(getApplicationContext(),"● Offline",Toast.LENGTH_LONG).show();
+//                updateConnectionUI(false)
+        } else {
+//            Toast.makeText(getApplicationContext(),"● Online",Toast.LENGTH_LONG).show();
+        }
+
+        // 3. Re-verify Signaling Client for WebRTC
+        SignalingClient signalingClient = WebRTCManager.getInstance().getSignalingClient();
+        if (signalingClient != null && !signalingClient.isConnected()) {
+            // If using a custom resubscribe method we added earlier
+            signalingClient.resubscribe();
+        }
+
     }
 
     @Override
@@ -289,6 +308,22 @@ public class MainActivity extends AppCompatActivity {
 
                         // Trigger the reconnect on the WebSocketClient
                         WebSocketClient.getInstance().reconnect();
+                        if (!WebSocketClient.getInstance().isConnected()) {
+                            Log.d("TAG", "MainActivity: WebSocket disconnected, reconnecting...");
+                            WebSocketClient.getInstance().reconnect();
+                            updateConnectionUI(false); // Show "Offline" temporarily
+//                            Toast.makeText(getApplicationContext(),"● Offline",Toast.LENGTH_LONG).show();
+//                updateConnectionUI(false)
+                        } else {
+//                            Toast.makeText(getApplicationContext(),"● Online",Toast.LENGTH_LONG).show();
+                        }
+
+                        // 3. Re-verify Signaling Client for WebRTC
+                        SignalingClient signalingClient = WebRTCManager.getInstance().getSignalingClient();
+                        if (signalingClient != null && !signalingClient.isConnected()) {
+                            // If using a custom resubscribe method we added earlier
+                            signalingClient.resubscribe();
+                        }
                     }
 
                     @Override
