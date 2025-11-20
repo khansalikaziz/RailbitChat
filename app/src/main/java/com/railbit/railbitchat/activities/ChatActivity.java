@@ -406,6 +406,13 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
     }
 
     private void openCamera() {
+
+
+        if (!PermissionUtils.checkStoragePermission(activity)) {
+            PermissionUtils.requestStoragePermission(activity);
+            return;
+        }
+
         if (!PermissionUtils.checkCameraPermission(activity) ||
                 !PermissionUtils.checkStoragePermission(activity)) {
             PermissionUtils.requestCameraPermission(activity);
