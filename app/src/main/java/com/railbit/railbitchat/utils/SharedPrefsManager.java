@@ -87,4 +87,11 @@ public class SharedPrefsManager {
         editor.putBoolean(key, value);
         editor.apply();
     }
+
+    public void clearAll() {
+        SharedPreferences.Editor editor = sharedPreferences.edit();
+        editor.clear();
+        editor.apply();
+    }
+
 }

@@ -53,6 +53,10 @@ public class ChatsFragment extends Fragment {
     private Handler searchHandler = new Handler(Looper.getMainLooper());
     private Runnable searchRunnable;
 
+    private Handler autoRefreshHandler = new Handler(Looper.getMainLooper());
+    private Runnable autoRefreshRunnable;
+    private static final long REFRESH_INTERVAL = 8000L;
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
@@ -60,8 +64,22 @@ public class ChatsFragment extends Fragment {
         View view = inflater.inflate(R.layout.fragment_chats, container, false);
         initViews(view);
         setupViews();
+        setupAutoRefresh();
         loadChats();
         return view;
+    }
+
+    private void setupAutoRefresh() {
+        autoRefreshRunnable = new Runnable() {
+            @Override
+            public void run() {
+                if (isAdded() && !isDetached()) {
+                    loadChats();
+                    // schedule next run
+                    autoRefreshHandler.postDelayed(this, REFRESH_INTERVAL);
+                }
+            }
+        };
     }
 
     @Override
@@ -405,10 +423,15 @@ public class ChatsFragment extends Fragment {
     @Override
     public void onStart() {
         super.onStart();
-        loadChats();
+        autoRefreshHandler.postDelayed(autoRefreshRunnable, REFRESH_INTERVAL);
 
     }
-
+    @Override
+    public void onStop() {
+        super.onStop();
+        // stop when fragment is no longer visible
+        autoRefreshHandler.removeCallbacks(autoRefreshRunnable);
+    }
 
 
     @Override
@@ -427,5 +450,6 @@ public class ChatsFragment extends Fragment {
         if (searchRunnable != null) {
             searchHandler.removeCallbacks(searchRunnable);
         }
+        autoRefreshHandler.removeCallbacks(autoRefreshRunnable);
     }
 }

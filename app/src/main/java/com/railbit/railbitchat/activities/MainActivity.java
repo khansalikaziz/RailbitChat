@@ -29,6 +29,7 @@ import com.google.android.material.tabs.TabLayoutMediator;
 import com.railbit.railbitchat.R;
 import com.railbit.railbitchat.adapters.ViewPagerAdapter;
 import com.railbit.railbitchat.api.WebSocketClient;
+import com.railbit.railbitchat.services.IncomingCallNotificationService;
 import com.railbit.railbitchat.services.SignalingForegroundService;
 import com.railbit.railbitchat.utils.SharedPrefsManager;
 import com.railbit.railbitchat.webrtc.SignalingClient;
@@ -238,6 +239,8 @@ public class MainActivity extends AppCompatActivity {
 
             }
             return true;
+        } else if (id==R.id.action_logout) {
+            logout();
         }
 
         return super.onOptionsItemSelected(item);
@@ -337,4 +340,22 @@ public class MainActivity extends AppCompatActivity {
             }
         }
     }
+
+    private void logout() {
+        Intent signalingServiceIntent = new Intent(this, SignalingForegroundService.class);
+        stopService(signalingServiceIntent);
+
+        Intent incomingCallServiceIntent = new Intent(this, IncomingCallNotificationService.class);
+        stopService(incomingCallServiceIntent);
+        // Get instance of SharedPrefsManager and clear all saved data
+        SharedPrefsManager prefsManager = SharedPrefsManager.getInstance(this);
+        prefsManager.clearAll();
+
+        // Navigate to SplashScreenActivity and clear back stack
+        Intent intent = new Intent(this, SplashActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+        finish();
+    }
+
 }
