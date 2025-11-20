@@ -1,7 +1,10 @@
 package com.railbit.railbitchat.activities;
 
 import androidx.appcompat.app.AppCompatActivity;
+
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.os.Bundle;
 import android.provider.ContactsContract;
@@ -37,6 +40,7 @@ public class ContactsActivity extends AppCompatActivity implements ContactsAdapt
     private ContactsAdapter contactsAdapter;
     private List<User> contactList;
     private ApiService apiService;
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -177,4 +181,27 @@ public class ContactsActivity extends AppCompatActivity implements ContactsAdapt
         }
         return super.onOptionsItemSelected(item);
     }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
+                                           @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+
+        if (requestCode == PermissionUtils.PERMISSION_REQUEST_CODE) {
+            for (int i = 0; i < permissions.length; i++) {
+                if (permissions[i].equals(Manifest.permission.READ_CONTACTS)) {
+                    if (grantResults[i] == PackageManager.PERMISSION_GRANTED) {
+                        // Permission granted, now call syncContacts()
+                        syncContacts();
+                    } else {
+                        // Permission denied
+                        Toast.makeText(this, "Contacts permission is required to sync contacts", Toast.LENGTH_SHORT).show();
+                    }
+                    break; // no need to check further if permission is found
+                }
+            }
+        }
+    }
+
+
 }

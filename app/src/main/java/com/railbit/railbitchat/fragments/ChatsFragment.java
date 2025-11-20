@@ -73,7 +73,7 @@ public class ChatsFragment extends Fragment {
         autoRefreshRunnable = new Runnable() {
             @Override
             public void run() {
-                if (isAdded() && !isDetached()) {
+                if (isAdded() && !isDetached() && !isSearching) {
                     loadChats();
                     // schedule next run
                     autoRefreshHandler.postDelayed(this, REFRESH_INTERVAL);
