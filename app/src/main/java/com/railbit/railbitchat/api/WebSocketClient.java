@@ -184,4 +184,12 @@ public class WebSocketClient {
             Log.e(TAG, "Cannot reconnect: Token is null");
         }
     }
+
+    public void reset() {disconnect(); // Ensure socket is closed
+        this.savedToken = null; // Forget the token
+        // If you store the instance as a static variable, you might want to null it too,
+        // OR just reset the internal state.
+        // instance = null; // Optional: triggers full re-initialization next time
+    }
+
 }

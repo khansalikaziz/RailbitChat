@@ -125,6 +125,19 @@ public class WebRTCManager {
         currentCallback = null;
     }
 
+    // Add this method to allow resetting the singleton
+    public void reset() {
+        if (signalingClient != null) {
+            // Perform any cleanup inside signalingClient if needed
+            signalingClient = null;
+        }
+
+        // If you have a PeerConnectionFactory, you might want to dispose of it
+        // or keep it alive depending on your architecture.
+        // Usually, nulling the instance is the safest way to ensure a fresh start.
+        instance = null;
+    }
+
 
 }
 

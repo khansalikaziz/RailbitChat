@@ -342,20 +342,36 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void logout() {
+        Log.d("TAG", "Logging out... Cleaning up resources.");
+
+        // 1. Stop Services
         Intent signalingServiceIntent = new Intent(this, SignalingForegroundService.class);
         stopService(signalingServiceIntent);
 
         Intent incomingCallServiceIntent = new Intent(this, IncomingCallNotificationService.class);
         stopService(incomingCallServiceIntent);
-        // Get instance of SharedPrefsManager and clear all saved data
+
+        // 2. CRITICAL: Disconnect and Reset Singletons
+        // If we don't do this, the static instances keep the OLD token/user data
+        if (WebSocketClient.getInstance().isConnected()) {
+            WebSocketClient.getInstance().disconnect();
+        }
+        // You need to force the WebSocketClient to forget the token
+        WebSocketClient.getInstance().reset();
+
+        // Reset WebRTC Manager to clear old SignalingClient references
+        WebRTCManager.getInstance().reset();
+
+        // 3. Clear Shared Preferences
         SharedPrefsManager prefsManager = SharedPrefsManager.getInstance(this);
         prefsManager.clearAll();
 
-        // Navigate to SplashScreenActivity and clear back stack
+        // 4. Navigate to Splash
         Intent intent = new Intent(this, SplashActivity.class);
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         finish();
     }
+
 
 }
