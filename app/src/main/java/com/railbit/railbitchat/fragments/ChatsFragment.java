@@ -55,7 +55,7 @@ public class ChatsFragment extends Fragment {
 
     private Handler autoRefreshHandler = new Handler(Looper.getMainLooper());
     private Runnable autoRefreshRunnable;
-    private static final long REFRESH_INTERVAL = 8000L;
+    private static final long REFRESH_INTERVAL = 4000L;
 
     @Nullable
     @Override
@@ -389,6 +389,7 @@ public class ChatsFragment extends Fragment {
                         showEmptyChats();
                     } else {
                         hideEmptyChats();
+
                     }
 
                 } else {

@@ -213,7 +213,21 @@ public class ChatsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
 
 
     public void updateChatList(List<Chat> newChatList) {
+        if (newChatList != null) {
+            java.util.Collections.sort(newChatList, (chat1, chat2) -> {
+                // Get times
+                String time1 = chat1.getLastMessageTime();
+                String time2 = chat2.getLastMessageTime();
 
+                // Handle nulls (put chats with no time at the bottom)
+                if (time1 == null && time2 == null) return 0;
+                if (time1 == null) return 1;
+                if (time2 == null) return -1;
+
+                // Sort Descending (Newest time first)
+                return time2.compareTo(time1);
+            });
+        }
         if (!isSearchMode) {
 
             // Extract only chats from mixed Object list

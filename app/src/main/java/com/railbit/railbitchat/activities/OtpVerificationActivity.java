@@ -181,6 +181,8 @@ public class OtpVerificationActivity extends AppCompatActivity {
             public void onResponse(Call<OtpResponse> call, Response<OtpResponse> response) {   hideLoading();
                 if (response.isSuccessful()) {
                     Toast.makeText(OtpVerificationActivity.this, "OTP resent successfully", Toast.LENGTH_SHORT).show();
+                    otp = response.body().otp;
+                    tvPhoneNumber.setText("We sent a code to " + phoneNumber+"\nOTP : "+otp);
                 }
             }
 

@@ -29,6 +29,7 @@ import androidx.appcompat.widget.Toolbar;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -46,6 +47,7 @@ import com.railbit.railbitchat.services.SignalingForegroundService;
 import com.railbit.railbitchat.utils.Constants;
 import com.railbit.railbitchat.utils.DateTimeUtils;
 import com.railbit.railbitchat.utils.FileUtils;
+import com.railbit.railbitchat.utils.MessageDiffCallback;
 import com.railbit.railbitchat.utils.PermissionUtils;
 import com.railbit.railbitchat.utils.SharedPrefsManager;
 import com.railbit.railbitchat.webrtc.SignalingClient;
@@ -258,10 +260,10 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
         });
 
         if (receiverProfile != null) {
-            Glide.with(this)
-                    .load(receiverProfile)
-                    .diskCacheStrategy(DiskCacheStrategy.ALL)
-                    .into(ivProfile);
+//            Glide.with(this)
+//                    .load(receiverProfile)
+//                    .diskCacheStrategy(DiskCacheStrategy.ALL)
+//                    .into(ivProfile);
         }
     }
 
@@ -288,21 +290,33 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
             return;
         }
 
-        progressBar.setVisibility(View.VISIBLE);
+        // Only show progress bar on the very first load, not updates
+        if (messageList.isEmpty()) {
+            progressBar.setVisibility(View.VISIBLE);
+        }
 
         apiService.getChatMessages(chatId).enqueue(new Callback<List<Message>>() {
             @Override
             public void onResponse(Call<List<Message>> call, Response<List<Message>> response) {
-
                 progressBar.setVisibility(View.GONE);
 
                 if (response.isSuccessful() && response.body() != null) {
+                    List<Message> newMessages = response.body();
+
+                    // OPTIMIZATION: Use DiffUtil
+                    MessageDiffCallback diffCallback = new MessageDiffCallback(messageList, newMessages);
+                    DiffUtil.DiffResult diffResult = DiffUtil.calculateDiff(diffCallback);
 
                     messageList.clear();
-                    messageList.addAll(response.body());
+                    messageList.addAll(newMessages);
 
-                    messagesAdapter.notifyDataSetChanged();
-                    recyclerView.scrollToPosition(messageList.size() - 1);
+                    // Dispatch updates instead of redrawing everything
+                    diffResult.dispatchUpdatesTo(messagesAdapter);
+
+                    // Only scroll to bottom if we are already near the bottom or it's first load
+                    if (messageList.size() > 0) {
+                        recyclerView.scrollToPosition(messageList.size() - 1);
+                    }
                 }
             }
 
@@ -312,31 +326,45 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
             }
         });
     }
+
 
     private void loadMessagesUpdate() {
-
         apiService.getChatMessages(chatId).enqueue(new Callback<List<Message>>() {
             @Override
             public void onResponse(Call<List<Message>> call, Response<List<Message>> response) {
-
-//                progressBar.setVisibility(View.GONE);
+                // progressBar.setVisibility(View.GONE); // Usually hidden for updates
 
                 if (response.isSuccessful() && response.body() != null) {
+                    List<Message> newMessages = response.body();
 
+                    // 1. Calculate the difference between the old list and the new list
+                    // (Make sure you have created the MessageDiffCallback class first)
+                    MessageDiffCallback diffCallback = new MessageDiffCallback(messageList, newMessages);
+                    DiffUtil.DiffResult diffResult = DiffUtil.calculateDiff(diffCallback);
+
+                    // 2. Update the data source
                     messageList.clear();
-                    messageList.addAll(response.body());
+                    messageList.addAll(newMessages);
 
-                    messagesAdapter.notifyDataSetChanged();
-//                    recyclerView.scrollToPosition(messageList.size() - 1);
+                    // 3. Dispatch specific updates to the adapter (Optimized UI update)
+                    diffResult.dispatchUpdatesTo(messagesAdapter);
+
+                    // 4. Optional: Scroll to bottom only if the user was already at the bottom
+                    // or if a new message arrived.
+                    if (messagesAdapter.getItemCount() > 0) {
+                        // Simple logic: always scroll to bottom on update (can be refined)
+                        // recyclerView.smoothScrollToPosition(messagesAdapter.getItemCount() - 1);
+                    }
                 }
             }
 
             @Override
             public void onFailure(Call<List<Message>> call, Throwable t) {
-//                progressBar.setVisibility(View.GONE);
+                // progressBar.setVisibility(View.GONE);
             }
         });
     }
+
 
     private void createChat() {
         Long currentUserId = SharedPrefsManager.getInstance(context).getUserId();
@@ -545,12 +573,12 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
             return;
         }
 
-        long maxSize = 15 * 1024 * 1024; // 15 MB
+        long maxSize = 5 * 1024 * 1024; // 15 MB
         File finalFile = file;
 
         try {
 //            if (file.length() > maxSize) {
-                if (type.equalsIgnoreCase("imageS")) {
+                if (type.equalsIgnoreCase("images")) {
                     finalFile = compressImage(file);
                 }
 //            }
@@ -562,7 +590,7 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
         }
 
         if (finalFile.length() > maxSize) {
-            Toast.makeText(context, "File too large even after compression (max 15 MB)", Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, "File too large even after compression (max 5 MB)", Toast.LENGTH_SHORT).show();
             progressBar.setVisibility(View.GONE);
             return;
         }
