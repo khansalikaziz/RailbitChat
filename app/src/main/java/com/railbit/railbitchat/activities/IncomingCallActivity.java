@@ -22,9 +22,15 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.bumptech.glide.Glide;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.railbit.railbitchat.R;
+import com.railbit.railbitchat.api.ApiClient;
+import com.railbit.railbitchat.api.ApiService;
 import com.railbit.railbitchat.models.SignalingMessage;
+import com.railbit.railbitchat.models.User;
 import com.railbit.railbitchat.services.IncomingCallNotificationService;
+import com.railbit.railbitchat.utils.Constants;
 import com.railbit.railbitchat.webrtc.SignalingClient;
+
+import retrofit2.Call;
 
 public class IncomingCallActivity extends AppCompatActivity {
 
@@ -118,7 +124,55 @@ public class IncomingCallActivity extends AppCompatActivity {
         setupCallerInfo();
         startRinging();
         initializeSignaling();
+        loadData(callerId);
     }
+
+    private void loadData(Long userId) {
+        ApiService apiService = ApiClient.getApiService(getApplicationContext());
+
+        Call<User> call = apiService.getUserById(userId);
+
+        call.enqueue(new retrofit2.Callback<User>() {
+            @Override
+            public void onResponse(Call<User> call, retrofit2.Response<User> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    User user = response.body();
+
+//                    Toast.makeText(getApplicationContext(), "User Details received :"+userId, Toast.LENGTH_SHORT).show();
+
+                    // Example UI update (make sure these views are initialized)
+                    tvCallerName.setText(user.getName());
+
+                    String callerPhoto = user.getProfilePicture();
+                    if (callerPhoto != null && !callerPhoto.isEmpty()) {
+                        Glide.with(getApplicationContext())
+                                .load(Constants.BASE_URL_ONE+callerPhoto)
+                                .placeholder(R.drawable.ic_default_profile)
+                                .circleCrop()
+                                .into(ivCallerAvatar);
+                    }
+
+                } else {
+                    // Show error message based on response code
+                    int code = response.code();
+                    String message = "Error: " + code;
+
+                    if (code == 404) {
+                        message = "User not found";
+                    } else if (code >= 500) {
+                        message = "Server error";
+                    }
+                    Toast.makeText(getApplicationContext(), message, Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<User> call, Throwable t) {
+                Toast.makeText(getApplicationContext(), "Failed to load user data: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
 
     // ✅ New helper method to dismiss notification and stop service
     private void dismissNotificationAndService() {
@@ -149,10 +203,10 @@ public class IncomingCallActivity extends AppCompatActivity {
     private void setupCallerInfo() {
         tvCallerName.setText(callerName);
         tvCallType.setText("VIDEO".equals(callType) ? "Video Call" : "Voice Call");
-
+//        Toast.makeText(getApplicationContext(),callerPhoto,Toast.LENGTH_SHORT).show();
         if (callerPhoto != null && !callerPhoto.isEmpty()) {
             Glide.with(this)
-                    .load(callerPhoto)
+                    .load(Constants.BASE_URL_ONE+callerPhoto)
                     .placeholder(R.drawable.ic_default_profile)
                     .circleCrop()
                     .into(ivCallerAvatar);

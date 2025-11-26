@@ -30,6 +30,7 @@ import androidx.core.content.ContextCompat;
 import com.bumptech.glide.Glide;
 import com.railbit.railbitchat.R;
 import com.railbit.railbitchat.models.SignalingMessage;
+import com.railbit.railbitchat.utils.Constants;
 import com.railbit.railbitchat.utils.SharedPrefsManager;
 import com.railbit.railbitchat.webrtc.SignalingClient;
 import com.railbit.railbitchat.webrtc.WebRTCClient;
@@ -230,7 +231,7 @@ public class VideoCallActivity extends AppCompatActivity {
 
         if (receiverPhoto != null && !receiverPhoto.isEmpty()) {
             Glide.with(this)
-                    .load(receiverPhoto)
+                    .load(Constants.BASE_URL_ONE+receiverPhoto)
                     .placeholder(R.drawable.ic_default_profile)
                     .circleCrop()
                     .into(ivUserAvatar);

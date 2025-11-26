@@ -3,11 +3,14 @@ package com.railbit.railbitchat.activities;
 import android.os.Bundle;
 import android.view.MenuItem;
 import android.widget.TextView;
+import android.widget.Toast;
+
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import com.bumptech.glide.Glide;
 import com.railbit.railbitchat.R;
+import com.railbit.railbitchat.utils.Constants;
 import com.railbit.railbitchat.utils.SharedPrefsManager;
 import de.hdodenhof.circleimageview.CircleImageView;
 
@@ -53,9 +56,10 @@ public class ProfileActivity extends AppCompatActivity {
         tvAbout.setText("Hey there! I am using WhatsApp.");
 
         String profilePic = prefsManager.getUserProfile();
+
         if (profilePic != null && !profilePic.isEmpty()) {
             Glide.with(this)
-                    .load(profilePic)
+                    .load(Constants.BASE_URL_ONE+profilePic)
                     .placeholder(R.drawable.ic_default_profile)
                     .into(ivProfile);
         }

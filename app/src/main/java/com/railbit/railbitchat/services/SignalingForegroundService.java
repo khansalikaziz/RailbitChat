@@ -125,7 +125,7 @@ public class SignalingForegroundService extends Service {
                 String callerName = message.getSenderName();
                 Long callerId = message.getSenderId();
                 if (callerName == null || callerName.isEmpty()) {
-                    callerName = "User " + message.getSenderId();
+                    callerName = message.getSenderName();
                     Log.w(TAG, "No senderName - using fallback: " + callerName);
                 }
 
@@ -134,6 +134,7 @@ public class SignalingForegroundService extends Service {
                 // ✅ ALWAYS launch IncomingCallActivity (works in background with full-screen intent)
                 // No foreground check needed - activity will show on lock screen if app is background
                 Log.d(TAG, "Launching IncomingCallActivity for call from: " + callerName);
+                Log.d(TAG, "pHOTO :"+callerPhoto);
                 IncomingCallActivity.start(SignalingForegroundService.this, callerId, callerName, callerPhoto, callType);
 
                 // ✅ Optional: Also show notification for redundancy

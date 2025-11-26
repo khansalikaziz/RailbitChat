@@ -248,7 +248,6 @@ public class ProfileSetupActivity extends AppCompatActivity {
                     SharedPrefsManager prefs = SharedPrefsManager.getInstance(ProfileSetupActivity.this);
                     long expiryTime = System.currentTimeMillis() + 86400000;
 //                    long expiryTime = System.currentTimeMillis() + 12000;
-
                     prefs.saveToken(authResponse.getToken(),expiryTime);
                     prefs.saveUserData(
                             user.getId(),

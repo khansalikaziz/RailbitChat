@@ -76,7 +76,8 @@ public class CallsFragment extends Fragment {
                         callHistory.getReceiverId() : callHistory.getCallerId();
                 String otherUserName = callHistory.getCallerId().equals(userId) ?
                         callHistory.getReceiverName() : callHistory.getCallerName();
-                String otherUserPhoto = null;
+                String otherUserPhoto = callHistory.getCallerId().equals(userId) ?
+                        callHistory.getReceiverPhoto() : callHistory.getCallerPhoto();
 
                 VideoCallActivity.start(getContext(), otherUserId,
                         otherUserName, otherUserPhoto, "VIDEO", false);
@@ -88,7 +89,8 @@ public class CallsFragment extends Fragment {
                         callHistory.getReceiverId() : callHistory.getCallerId();
                 String otherUserName = callHistory.getCallerId().equals(userId) ?
                         callHistory.getReceiverName() : callHistory.getCallerName();
-                String otherUserPhoto = null;
+                String otherUserPhoto = callHistory.getCallerId().equals(userId) ?
+                        callHistory.getReceiverPhoto() : callHistory.getCallerPhoto();
 
                 VideoCallActivity.start(getContext(), otherUserId,
                         otherUserName, otherUserPhoto, "AUDIO", false);

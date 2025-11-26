@@ -322,12 +322,12 @@ public class ChatsFragment extends Fragment {
             // For new chats from search, use user data
             intent.putExtra("userId", chat.getUserId()); // Adjust based on your Chat model
             intent.putExtra("userName", chat.getUserName());
-//            intent.putExtra("userProfile", chat.getUserProfilePicture());
+            intent.putExtra("userProfile", chat.getUserProfilePicture());
         } else {
             // For existing chats
             intent.putExtra("userId", chat.getUserId());
             intent.putExtra("userName", chat.getUserName());
-//            intent.putExtra("userProfile", chat.getUserProfilePicture());
+            intent.putExtra("userProfile", chat.getUserProfilePicture());
         }
 
         intent.putExtra("isOnline", chat.isOnline());

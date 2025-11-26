@@ -15,6 +15,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.railbit.railbitchat.R;
 import com.railbit.railbitchat.models.CallHistory;
+import com.railbit.railbitchat.utils.Constants;
 
 import java.text.SimpleDateFormat;
 import java.time.LocalDateTime;
@@ -66,7 +67,7 @@ public class CallHistoryAdapter extends RecyclerView.Adapter<CallHistoryAdapter.
 
         if (displayPhoto != null && !displayPhoto.isEmpty()) {
             Glide.with(context)
-                    .load(displayPhoto)
+                    .load(Constants.BASE_URL_ONE+displayPhoto)
                     .placeholder(R.drawable.ic_default_profile)
                     .circleCrop()
                     .into(holder.ivAvatar);

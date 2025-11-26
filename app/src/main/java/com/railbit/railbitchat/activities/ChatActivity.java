@@ -164,7 +164,7 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
             return;
         }
 
-        VideoCallActivity.start(this, receiverId, receiverName, null, "VIDEO", false);
+        VideoCallActivity.start(this, receiverId, receiverName, receiverProfile, "VIDEO", false);
     }
 
     private void startAudioCall() {
@@ -175,7 +175,7 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
             return;
         }
 
-        VideoCallActivity.start(this, receiverId, receiverName, null, "AUDIO", false);
+        VideoCallActivity.start(this, receiverId, receiverName, receiverProfile, "AUDIO", false);
     }
 
 
@@ -222,6 +222,7 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
         receiverName = activity.getIntent().getStringExtra("userName");
         isOnline = activity.getIntent().getBooleanExtra("isOnline", false);
         lastSeen = activity.getIntent().getStringExtra("lastSeen");
+        receiverProfile = activity.getIntent().getStringExtra("userProfile");
     }
 
     private void initViews() {
@@ -260,10 +261,10 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
         });
 
         if (receiverProfile != null) {
-//            Glide.with(this)
-//                    .load(receiverProfile)
-//                    .diskCacheStrategy(DiskCacheStrategy.ALL)
-//                    .into(ivProfile);
+            Glide.with(this)
+                    .load(Constants.BASE_URL_ONE+receiverProfile)
+                    .diskCacheStrategy(DiskCacheStrategy.ALL)
+                    .into(ivProfile);
         }
     }
 

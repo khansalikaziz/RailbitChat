@@ -17,6 +17,7 @@ import com.railbit.railbitchat.R;
 import com.railbit.railbitchat.models.Chat;
 import com.railbit.railbitchat.models.User;
 import com.railbit.railbitchat.utils.ChatDiffCallback;
+import com.railbit.railbitchat.utils.Constants;
 import com.railbit.railbitchat.utils.DateTimeUtils;
 import de.hdodenhof.circleimageview.CircleImageView;
 import java.util.ArrayList;
@@ -116,7 +117,7 @@ public class ChatsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         String profileUrl = chat.getUserProfilePicture();
         if (profileUrl != null && !profileUrl.trim().isEmpty()) {
             Glide.with(context)
-                    .load(profileUrl)
+                    .load(Constants.BASE_URL_ONE+profileUrl)
                     .placeholder(R.drawable.ic_default_profile)
                     .into(holder.ivProfile);
         } else {
