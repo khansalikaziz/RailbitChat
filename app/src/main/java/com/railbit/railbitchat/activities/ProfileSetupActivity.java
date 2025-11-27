@@ -249,11 +249,12 @@ public class ProfileSetupActivity extends AppCompatActivity {
                     long expiryTime = System.currentTimeMillis() + 86400000;
 //                    long expiryTime = System.currentTimeMillis() + 12000;
                     prefs.saveToken(authResponse.getToken(),expiryTime);
-                    prefs.saveUserData(
+                    prefs.saveUserDataUpdate(
                             user.getId(),
                             user.getName(),
                             user.getPhoneNumber(),
                             user.getEmail(),
+                            "Hey there! I am using RailChat.",
                             user.getProfilePicture()
                     );
 

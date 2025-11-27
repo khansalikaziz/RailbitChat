@@ -36,6 +36,7 @@ public class Constants {
     public static final String KEY_USER_NAME = "user_name";
     public static final String KEY_USER_PHONE = "user_phone";
     public static final String KEY_USER_EMAIL = "user_email";
+    public static final String KEY_USER_ABOUT = "user_about";
     public static final String KEY_USER_PROFILE = "user_profile";
     public static final String KEY_IS_LOGGED_IN = "is_logged_in";
 

@@ -10,7 +10,7 @@
         android:orientation="vertical">
 
         <androidx.appcompat.widget.Toolbar
-            android:id="@+id/toolbar"
+            android:id="@+id/toolbarr"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
             android:background="@color/primary_green"
@@ -42,14 +42,17 @@
                 android:textColor="@color/primary_green"
                 android:textSize="12sp" />
 
-            <TextView
-                android:id="@+id/tvName"
-                android:layout_width="wrap_content"
+            <EditText
+                android:id="@+id/etName"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="John Doe"
+                android:text=""
                 android:textColor="@color/text_primary"
-                android:textSize="16sp" />
+                android:textSize="16sp"
+                android:inputType="textPersonName"
+                android:background="@null" />
+
 
             <View
                 android:layout_width="match_parent"
@@ -88,14 +91,17 @@
                 android:textColor="@color/primary_green"
                 android:textSize="12sp" />
 
-            <TextView
-                android:id="@+id/tvEmail"
-                android:layout_width="wrap_content"
+            <EditText
+                android:id="@+id/etEmail"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="john@example.com"
+                android:text=""
                 android:textColor="@color/text_primary"
-                android:textSize="16sp" />
+                android:textSize="16sp"
+                android:inputType="textEmailAddress"
+                android:background="@null" />
+
 
             <View
                 android:layout_width="match_parent"
@@ -111,14 +117,38 @@
                 android:textColor="@color/primary_green"
                 android:textSize="12sp" />
 
-            <TextView
-                android:id="@+id/tvAbout"
-                android:layout_width="wrap_content"
+            <EditText
+                android:id="@+id/etAbout"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Hey there! I am using WhatsApp."
+                android:text=""
                 android:textColor="@color/text_primary"
-                android:textSize="16sp" />
+                android:textSize="16sp"
+                android:inputType="textMultiLine"
+                android:minLines="3"
+                android:background="@null" />
+
+
+            <Button
+                android:id="@+id/btnUpdate"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="32dp"
+                android:background="@drawable/bg_button_primary"
+                android:text="Update Profile"
+                android:textColor="@color/white"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <ProgressBar
+                android:id="@+id/progressBar"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="24dp"
+                android:visibility="gone" />
+
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

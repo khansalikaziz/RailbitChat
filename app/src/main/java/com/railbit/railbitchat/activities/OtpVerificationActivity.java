@@ -144,11 +144,12 @@ public class OtpVerificationActivity extends AppCompatActivity {
                         startActivity(intent);
                     } else {
                         // Save user data and go to main activity
-                        prefsManager.saveUserData(
+                        prefsManager.saveUserDataUpdate(
                                 user.getId(),
                                 user.getName(),
                                 user.getPhoneNumber(),
                                 user.getEmail(),
+                                "Hey there! I am using RailChat.",
                                 user.getProfilePicture()
                         );
 
