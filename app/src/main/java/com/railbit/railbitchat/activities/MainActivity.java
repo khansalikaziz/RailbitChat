@@ -44,7 +44,7 @@ public class MainActivity extends AppCompatActivity {
     private ViewPagerAdapter viewPagerAdapter;
     private static final int NOTIFICATION_PERMISSION_CODE = 100;
 
-    private final String[] tabTitles = {"CHATS", "STATUS", "CALLS"};
+    private final String[] tabTitles = {"CHATS", "GROUPS", "CALLS"};
 
     // Add flag to prevent recursive calls
 

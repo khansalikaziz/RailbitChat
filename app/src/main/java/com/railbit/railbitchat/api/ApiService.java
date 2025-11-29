@@ -2,6 +2,7 @@ package com.railbit.railbitchat.api;
 
 
 import com.railbit.railbitchat.models.*;
+import com.railbit.railbitchat.response.GroupDto;
 import com.railbit.railbitchat.response.OtpResponse;
 import com.railbit.railbitchat.response.UploadResponse;
 
@@ -107,7 +108,7 @@ public interface ApiService {
 
 
     @GET("api/groups/user/{userId}")
-    Call<List<Group>> getUserGroups(@Path("userId") Long userId);
+    Call<List<GroupDto>> getUserGroups(@Path("userId") Long userId);
 
     @GET("api/groups/{groupId}")
     Call<Group> getGroupById(

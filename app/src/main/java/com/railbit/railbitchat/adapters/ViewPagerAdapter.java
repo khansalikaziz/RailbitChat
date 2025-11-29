@@ -6,6 +6,7 @@ import androidx.fragment.app.FragmentActivity;
 import androidx.viewpager2.adapter.FragmentStateAdapter;
 import com.railbit.railbitchat.fragments.CallsFragment;
 import com.railbit.railbitchat.fragments.ChatsFragment;
+import com.railbit.railbitchat.fragments.GroupsFragment;
 import com.railbit.railbitchat.fragments.StatusFragment;
 
 public class ViewPagerAdapter extends FragmentStateAdapter {
@@ -21,7 +22,7 @@ public class ViewPagerAdapter extends FragmentStateAdapter {
             case 0:
                 return new ChatsFragment();
             case 1:
-                return new StatusFragment();
+                return new GroupsFragment();
             case 2:
                 return new CallsFragment();
             default:
