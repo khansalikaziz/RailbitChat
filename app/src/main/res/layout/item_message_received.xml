@@ -13,14 +13,30 @@
         android:background="@drawable/bg_message_received"
         android:padding="8dp">
 
-        <TextView
-            android:id="@+id/tvMessage"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:id="@+id/textContainer"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:maxWidth="250dp"
-            android:text="Hello!"
-            android:textColor="@color/text_primary"
-            android:textSize="15sp" />
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/tvSenderName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxWidth="250dp"
+                android:text=""
+                android:visibility="gone"
+                android:textColor="@color/red"
+                android:textStyle="bold"
+                android:textSize="15sp" />
+            <TextView
+                android:id="@+id/tvMessage"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxWidth="250dp"
+                android:text="Hello!"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp" />
+
 
         <ImageView
             android:id="@+id/ivMedia"
@@ -87,17 +103,18 @@
                     android:visibility="gone"/>
             </FrameLayout>
         </LinearLayout>
-
+        </LinearLayout>
         <TextView
             android:id="@+id/tvTime"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_below="@id/tvMessage"
+            android:layout_below="@id/textContainer"
             android:layout_alignParentEnd="true"
             android:layout_marginTop="4dp"
             android:text="10:30"
             android:textColor="@color/text_secondary"
             android:textSize="11sp" />
+
     </RelativeLayout>
 
 </RelativeLayout>

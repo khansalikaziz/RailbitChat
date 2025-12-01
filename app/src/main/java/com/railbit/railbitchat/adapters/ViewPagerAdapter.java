@@ -7,7 +7,6 @@ import androidx.viewpager2.adapter.FragmentStateAdapter;
 import com.railbit.railbitchat.fragments.CallsFragment;
 import com.railbit.railbitchat.fragments.ChatsFragment;
 import com.railbit.railbitchat.fragments.GroupsFragment;
-import com.railbit.railbitchat.fragments.StatusFragment;
 
 public class ViewPagerAdapter extends FragmentStateAdapter {
 

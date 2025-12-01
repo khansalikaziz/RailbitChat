@@ -174,6 +174,8 @@ public interface ApiService {
     Call<Void> markChatMessagesRead(@Path("chatId") long chatId, @Path("userId") long userId);
 
 
+    @PUT("api/chats/{groupId}/read/{userId}")
+    Call<Void> markGroupChatMessagesRead(@Path("groupId") long groupId, @Path("userId") long userId);
 
     // Auth Response Model
     class AuthResponse {

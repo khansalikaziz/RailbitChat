@@ -1,32 +1,59 @@
 package com.railbit.railbitchat.activities;
 
+import android.Manifest;
+import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.MediaStore;
+import android.view.MenuItem;
+import android.view.View;
 import android.widget.EditText;
 import android.widget.ImageView;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
 import com.bumptech.glide.Glide;
-import com.google.gson.Gson;
+import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.railbit.railbitchat.R;
 import com.railbit.railbitchat.adapters.MessagesAdapter;
 import com.railbit.railbitchat.api.ApiClient;
 import com.railbit.railbitchat.api.ApiService;
 import com.railbit.railbitchat.api.WebSocketClient;
-import com.railbit.railbitchat.models.Group;
 import com.railbit.railbitchat.models.Message;
-import com.railbit.railbitchat.models.User;
 import com.railbit.railbitchat.response.UploadResponse;
+import com.railbit.railbitchat.utils.FileUtils;
+import com.railbit.railbitchat.utils.PermissionUtils;
 import com.railbit.railbitchat.utils.SharedPrefsManager;
+import com.railbit.railbitchat.utils.MessageDiffCallback;
+import com.railbit.railbitchat.utils.Constants;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
 import okhttp3.MediaType;
 import okhttp3.MultipartBody;
 import okhttp3.RequestBody;
@@ -44,17 +71,50 @@ public class GroupChatActivity extends AppCompatActivity {
     private ImageView ivGroupIcon, ivSend, ivAttach, ivAddMember;
     private EditText etMessage;
     private RecyclerView recyclerView;
+    private ProgressBar progressBar;
 
     private MessagesAdapter messagesAdapter;
     private List<Message> messageList;
     private ApiService apiService;
 
+    private Activity activity;
+    private Uri cameraImageUri;
+
     private static final int PICK_DOCUMENT_REQUEST_CODE = 101;
+
+    private static final int REQUEST_CAMERA = 201;
+    private static final int REQUEST_GALLERY = 202;
+    private static final int REQUEST_AUDIO = 203;
+    private static final int REQUEST_VIDEO = 204;
+
+    private static final String TAG = "GroupChatActivity";
+
+    // Polling handler (same pattern as ChatActivity)
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable runnable = new Runnable() {
+        @Override
+        public void run() {
+            if (groupId != null && groupId != -1) {
+                loadGroupMessagesUpdate();
+            }
+            handler.postDelayed(this, 5000);
+        }
+    };
+
+    private void startRepeatingTask() {
+        runnable.run();
+    }
+
+    private void stopRepeatingTask() {
+        handler.removeCallbacks(runnable);
+    }
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_group_chat);
+
+        activity = this;
 
         if (getIntent() != null) {
             groupId = getIntent().getLongExtra("groupId", -1);
@@ -63,6 +123,7 @@ public class GroupChatActivity extends AppCompatActivity {
         }
 
         initViews();
+        setupRecyclerView();
         setupListeners();
         loadGroupMessages();
         subscribeToGroupMessages();
@@ -76,54 +137,126 @@ public class GroupChatActivity extends AppCompatActivity {
         ivAddMember = findViewById(R.id.ivAddMember);
         etMessage = findViewById(R.id.etMessage);
         recyclerView = findViewById(R.id.recyclerView);
+        progressBar = findViewById(R.id.progressBar);
 
         messageList = new ArrayList<>();
-        messagesAdapter = new MessagesAdapter(this, messageList);
-
-        recyclerView.setLayoutManager(new LinearLayoutManager(this));
-        recyclerView.setAdapter(messagesAdapter);
+        apiService = ApiClient.getApiService(this);
 
         tvGroupName.setText(groupName);
-        Glide.with(this).load(groupIconUrl).placeholder(R.drawable.ic_whatsapp_logo).into(ivGroupIcon);
+        if (groupIconUrl != null) {
+            Glide.with(this)
+                    .load(groupIconUrl)
+                    .diskCacheStrategy(DiskCacheStrategy.ALL)
+                    .placeholder(R.drawable.ic_whatsapp_logo)
+                    .into(ivGroupIcon);
+        }
+    }
 
-        apiService = ApiClient.getApiService(this);
+    private void setupRecyclerView() {
+        messagesAdapter = new MessagesAdapter(this, messageList);
+        LinearLayoutManager layoutManager = new LinearLayoutManager(this);
+        layoutManager.setStackFromEnd(true);
+
+        recyclerView.setLayoutManager(layoutManager);
+        recyclerView.setItemAnimator(null);
+        recyclerView.setHasFixedSize(true);
+        recyclerView.setAdapter(messagesAdapter);
     }
 
     private void setupListeners() {
         ivSend.setOnClickListener(v -> sendTextMessage());
-        ivAttach.setOnClickListener(v -> pickDocument());
+        ivAttach.setOnClickListener(v -> showAttachmentOptions());
         ivAddMember.setOnClickListener(v -> openAddMember());
     }
 
+    /* ------------------ LOAD MESSAGES (INITIAL + UPDATE) ------------------ */
+
     private void loadGroupMessages() {
+        if (groupId == null || groupId == -1) return;
+
+        if (messageList.isEmpty()) {
+            progressBar.setVisibility(View.VISIBLE);
+        }
+
         apiService.getGroupMessages(groupId).enqueue(new Callback<List<Message>>() {
             @Override
             public void onResponse(Call<List<Message>> call, Response<List<Message>> response) {
+                progressBar.setVisibility(View.GONE);
                 if (response.isSuccessful() && response.body() != null) {
+                    List<Message> newMessages = response.body();
+
+                    MessageDiffCallback diffCallback = new MessageDiffCallback(messageList, newMessages);
+                    DiffUtil.DiffResult diffResult = DiffUtil.calculateDiff(diffCallback);
+
                     messageList.clear();
-                    messageList.addAll(response.body());
-                    messagesAdapter.notifyDataSetChanged();
-                    recyclerView.scrollToPosition(messageList.size() - 1);
+                    messageList.addAll(newMessages);
+                    diffResult.dispatchUpdatesTo(messagesAdapter);
+
+                    if (!messageList.isEmpty()) {
+                        recyclerView.scrollToPosition(messageList.size() - 1);
+                    }
+
+                    markMessagesAsRead();
                 }
             }
+
             @Override
             public void onFailure(Call<List<Message>> call, Throwable t) {
+                progressBar.setVisibility(View.GONE);
                 Toast.makeText(GroupChatActivity.this, "Failed to load messages", Toast.LENGTH_SHORT).show();
             }
         });
     }
 
+    private void loadGroupMessagesUpdate() {
+        if (groupId == null || groupId == -1) return;
+
+        apiService.getGroupMessages(groupId).enqueue(new Callback<List<Message>>() {
+            @Override
+            public void onResponse(Call<List<Message>> call, Response<List<Message>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    List<Message> newMessages = response.body();
+
+                    MessageDiffCallback diffCallback = new MessageDiffCallback(messageList, newMessages);
+                    DiffUtil.DiffResult diffResult = DiffUtil.calculateDiff(diffCallback);
+
+                    messageList.clear();
+                    messageList.addAll(newMessages);
+                    diffResult.dispatchUpdatesTo(messagesAdapter);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<List<Message>> call, Throwable t) {
+                // ignore, optional log
+            }
+        });
+    }
+
+    /* ------------------ WEBSOCKET SUBSCRIPTION ------------------ */
+
     private void subscribeToGroupMessages() {
+        if (groupId == null || groupId == -1) return;
+
         WebSocketClient.getInstance().subscribeToGroup(groupId, message -> runOnUiThread(() -> {
+            // Add new message from WebSocket and also optionally re-sync from server
             messageList.add(message);
             messagesAdapter.notifyItemInserted(messageList.size() - 1);
             recyclerView.scrollToPosition(messageList.size() - 1);
+
+            markMessagesAsRead();
+            // optional: small delayed pull to sync status / server ordering
+            Handler h = new Handler(Looper.getMainLooper());
+            h.postDelayed(this::loadGroupMessagesUpdate, 3000);
         }));
     }
+
+    /* ------------------ SEND TEXT MESSAGE ------------------ */
 
     private void sendTextMessage() {
         String msg = etMessage.getText().toString().trim();
         if (msg.isEmpty()) return;
+        if (groupId == null || groupId == -1) return;
 
         Message message = new Message();
         message.setGroupId(groupId);
@@ -131,74 +264,313 @@ public class GroupChatActivity extends AppCompatActivity {
         message.setMessageType(Message.MessageType.TEXT);
         message.setSenderId(SharedPrefsManager.getInstance(this).getUserId());
 
+        // send via WebSocket
+        WebSocketClient.getInstance().sendMessage(message);
+        etMessage.setText("");
+        // let WebSocket/polling own the final list; if you want instant echo, you can uncomment:
+        // messageList.add(message);
+        // messagesAdapter.notifyItemInserted(messageList.size() - 1);
+        // recyclerView.scrollToPosition(messageList.size() - 1);
+    }
+
+    /* ------------------ ATTACHMENTS UI ------------------ */
+
+    private void showAttachmentOptions() {
+        String[] options = {"Camera", "Gallery", "Document", "Audio", "Video"};
+
+        androidx.appcompat.app.AlertDialog.Builder builder =
+                new androidx.appcompat.app.AlertDialog.Builder(this);
+        builder.setTitle("Choose Attachment")
+                .setItems(options, (dialog, which) -> {
+                    switch (which) {
+                        case 0:
+                            openCamera();
+                            break;
+                        case 1:
+                            openGallery();
+                            break;
+                        case 2:
+                            openDocumentPicker();
+                            break;
+                        case 3:
+                            openAudioPicker();
+                            break;
+                        case 4:
+                            openVideoPicker();
+                            break;
+                    }
+                });
+        builder.show();
+    }
+
+    private void openCamera() {
+        if (!PermissionUtils.checkStoragePermission(activity)) {
+            PermissionUtils.requestStoragePermission(activity);
+            return;
+        }
+
+        if (!PermissionUtils.checkCameraPermission(activity) ||
+                !PermissionUtils.checkStoragePermission(activity)) {
+            PermissionUtils.requestCameraPermission(activity);
+            PermissionUtils.requestStoragePermission(activity);
+            return;
+        }
+
+        File imageFile = new File(getExternalFilesDir(null),
+                "IMG_" + System.currentTimeMillis() + ".jpg");
+
+        cameraImageUri = FileProvider.getUriForFile(
+                this,
+                getPackageName() + ".provider",
+                imageFile
+        );
+
+        Intent cameraIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+        cameraIntent.putExtra(MediaStore.EXTRA_OUTPUT, cameraImageUri);
+        cameraIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+        startActivityForResult(cameraIntent, REQUEST_CAMERA);
+    }
+
+    private void openGallery() {
+        if (!PermissionUtils.checkStoragePermission(activity)) {
+            PermissionUtils.requestStoragePermission(activity);
+            return;
+        }
+
+        Intent galleryIntent = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
+        galleryIntent.setType("image/*");
+        if (galleryIntent.resolveActivity(getPackageManager()) != null) {
+            activity.startActivityForResult(galleryIntent, REQUEST_GALLERY);
+        } else {
+            Toast.makeText(this, "No gallery app found", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void openDocumentPicker() {
+        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+        intent.setType("*/*");
+        activity.startActivityForResult(intent, Constants.REQUEST_DOCUMENT);
+    }
+
+    private void openAudioPicker() {
+        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+        intent.setType("audio/*");
+        activity.startActivityForResult(intent, REQUEST_AUDIO);
+    }
+
+    private void openVideoPicker() {
+        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+        intent.setType("video/*");
+        activity.startActivityForResult(intent, REQUEST_VIDEO);
+    }
+
+    /* ------------------ MEDIA COMPRESS + UPLOAD (REUSABLE) ------------------ */
+
+    private File compressImage(File originalFile) throws IOException {
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(originalFile.getPath(), options);
+
+        int actualWidth = options.outWidth;
+        int actualHeight = options.outHeight;
+
+        int maxWidth = 1280;
+        int maxHeight = 1280;
+
+        int scale = 1;
+        while ((actualWidth / scale) > maxWidth || (actualHeight / scale) > maxHeight) {
+            scale *= 2;
+        }
+
+        BitmapFactory.Options finalOptions = new BitmapFactory.Options();
+        finalOptions.inSampleSize = scale;
+
+        Bitmap bitmap = BitmapFactory.decodeFile(originalFile.getPath(), finalOptions);
+
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        int quality = 90;
+
+        do {
+            baos.reset();
+            bitmap.compress(Bitmap.CompressFormat.JPEG, quality, baos);
+            quality -= 5;
+        } while (baos.size() > 2 * 1024 * 1024 && quality > 30);
+
+        File compressed = new File(getCacheDir(), "compressed_" + originalFile.getName());
+        FileOutputStream fos = new FileOutputStream(compressed);
+        fos.write(baos.toByteArray());
+        fos.close();
+
+        return compressed;
+    }
+
+    private void uploadMedia(Uri fileUri, String type, Message.MessageType messageType) {
+        progressBar.setVisibility(View.VISIBLE);
+
+        File file = FileUtils.getFileFromUri(this, fileUri);
+        if (file == null) {
+            Toast.makeText(this, "Failed to get file", Toast.LENGTH_SHORT).show();
+            progressBar.setVisibility(View.GONE);
+            return;
+        }
+
+        long maxSize = 5 * 1024 * 1024; // 5 MB
+        File finalFile = file;
+
+        try {
+            if (type.equalsIgnoreCase("images")) {
+                finalFile = compressImage(file);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            Toast.makeText(this, "Failed to compress file", Toast.LENGTH_SHORT).show();
+            progressBar.setVisibility(View.GONE);
+            return;
+        }
+
+        if (finalFile.length() > maxSize) {
+            Toast.makeText(this, "File too large even after compression (max 5 MB)", Toast.LENGTH_SHORT).show();
+            progressBar.setVisibility(View.GONE);
+            return;
+        }
+
+        RequestBody requestFile = RequestBody.create(
+                MediaType.parse("*/*"),
+                finalFile
+        );
+
+        MultipartBody.Part body = MultipartBody.Part.createFormData("file", finalFile.getName(), requestFile);
+
+        File finalFile1 = finalFile;
+        apiService.uploadMedia(body, type).enqueue(new Callback<Map<String, String>>() {
+            @Override
+            public void onResponse(Call<Map<String, String>> call, Response<Map<String, String>> response) {
+                progressBar.setVisibility(View.GONE);
+                if (response.isSuccessful() && response.body() != null) {
+                    String mediaUrl = response.body().get("url");
+                    sendMediaMessage(mediaUrl, messageType, finalFile1.getName(), finalFile1.length());
+                } else {
+                    Toast.makeText(GroupChatActivity.this, "Upload failed", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<Map<String, String>> call, Throwable t) {
+                progressBar.setVisibility(View.GONE);
+                Toast.makeText(GroupChatActivity.this, "Upload failed", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void sendMediaMessage(String mediaUrl, Message.MessageType messageType,
+                                  String fileName, long fileSize) {
+        if (groupId == null || groupId == -1) return;
+
+        Message message = new Message();
+        message.setGroupId(groupId);
+        message.setMessageType(messageType);
+        message.setMediaUrl(mediaUrl);
+        message.setFileName(fileName);
+        message.setMediaSize(fileSize);
+        message.setSenderId(SharedPrefsManager.getInstance(this).getUserId());
+
         WebSocketClient.getInstance().sendMessage(message);
 
-        messageList.add(message);
-        messagesAdapter.notifyItemInserted(messageList.size() - 1);
-        recyclerView.scrollToPosition(messageList.size() - 1);
-        etMessage.setText("");
+        // again, you can optionally echo locally:
+        // messageList.add(message);
+        // messagesAdapter.notifyItemInserted(messageList.size() - 1);
+        // recyclerView.scrollToPosition(messageList.size() - 1);
     }
 
-    private void pickDocument() {
-        Intent intent = new Intent();
-        intent.setType("*/*");
-        intent.setAction(Intent.ACTION_GET_CONTENT);
-        startActivityForResult(Intent.createChooser(intent,"Select document"), PICK_DOCUMENT_REQUEST_CODE);
-    }
+    /* ------------------ ACTIVITY RESULT ------------------ */
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == PICK_DOCUMENT_REQUEST_CODE && resultCode == RESULT_OK && data != null && data.getData() != null) {
-            uploadDocument(data.getData());
+
+        if (requestCode == REQUEST_CAMERA && resultCode == RESULT_OK) {
+            uploadMedia(cameraImageUri, "images", Message.MessageType.IMAGE);
+            return;
+        }
+
+        if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+            Uri fileUri = data.getData();
+
+            switch (requestCode) {
+                case REQUEST_GALLERY:
+                    uploadMedia(fileUri, "images", Message.MessageType.IMAGE);
+                    break;
+                case PICK_DOCUMENT_REQUEST_CODE:
+                    uploadMedia(fileUri, "documents", Message.MessageType.DOCUMENT);
+                    break;
+                case REQUEST_AUDIO:
+                    uploadMedia(fileUri, "audio", Message.MessageType.AUDIO);
+                    break;
+                case REQUEST_VIDEO:
+                    uploadMedia(fileUri, "videos", Message.MessageType.VIDEO);
+                    break;
+            }
         }
     }
 
-    private void uploadDocument(Uri uri) {
-        try {
-            // Convert Uri to File
-            java.io.File file = com.railbit.railbitchat.utils.FileUtils.getFileFromUri(this, uri);
-            RequestBody requestBody = RequestBody.create(MediaType.parse(getContentResolver().getType(uri)), file);
-            MultipartBody.Part multipartBody = MultipartBody.Part.createFormData("file", file.getName(), requestBody);
-
-            apiService.uploadDocument(multipartBody).enqueue(new Callback<UploadResponse>() {
-                @Override
-                public void onResponse(Call<UploadResponse> call, Response<UploadResponse> response) {
-                    if (response.isSuccessful() && response.body() != null) {
-                        sendDocumentMessage(response.body().getUrl(), file.getName());
-                    } else {
-                        Toast.makeText(GroupChatActivity.this, "Upload failed", Toast.LENGTH_SHORT).show();
-                    }
-                }
-
-                @Override
-                public void onFailure(Call<UploadResponse> call, Throwable t) {
-                    Toast.makeText(GroupChatActivity.this, "Upload error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
-                }
-            });
-        } catch (Exception e) {
-            e.printStackTrace();
-            Toast.makeText(this, "File error", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private void sendDocumentMessage(String url, String fileName) {
-        Message message = new Message();
-        message.setGroupId(groupId);
-        message.setMessageType(Message.MessageType.DOCUMENT);
-        message.setMediaUrl(url);
-        message.setFileName(fileName);
-        message.setSenderId(SharedPrefsManager.getInstance(this).getUserId());
-
-        WebSocketClient.getInstance().sendMessage(message);
-        messageList.add(message);
-        messagesAdapter.notifyItemInserted(messageList.size() - 1);
-        recyclerView.scrollToPosition(messageList.size() - 1);
-    }
+    /* ------------------ NAVIGATION / LIFECYCLE ------------------ */
 
     private void openAddMember() {
         Intent intent = new Intent(this, GroupMemberManagementActivity.class);
         intent.putExtra("groupId", groupId);
         startActivity(intent);
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        startRepeatingTask();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+
+        startRepeatingTask();
+        // If you need to re-subscribe or reconnect WebSocket, do it here similar to ChatActivity
+        if (!WebSocketClient.getInstance().isConnected()) {
+            WebSocketClient.getInstance().reconnect();
+        }
+
+        markMessagesAsRead();
+    }
+
+    private void markMessagesAsRead() {
+        if (groupId == null || groupId == -1) return;
+
+        long userId = SharedPrefsManager.getInstance(this).getUserId();
+//
+//        apiService.markGroupChatMessagesRead(groupId, userId).enqueue(new Callback<Void>() {
+//            @Override
+//            public void onResponse(Call<Void> call, Response<Void> response) {
+//                // Success: Messages marked as read on server
+//                Toast.makeText(getApplicationContext(),"Read",Toast.LENGTH_SHORT).show();
+//            }
+//
+//            @Override
+//            public void onFailure(Call<Void> call, Throwable t) {
+//                // Failure: Could not mark as read
+//                Toast.makeText(getApplicationContext(),"Fail",Toast.LENGTH_SHORT).show();
+//            }
+//        });
+    }
+
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        stopRepeatingTask();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        stopRepeatingTask();
     }
 }

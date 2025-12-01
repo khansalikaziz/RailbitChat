@@ -135,6 +135,7 @@ public class MessagesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
 
     private void bindSent(SentHolder h, Message m) {
 
+
         switch (m.getMessageType()) {
 
             case TEXT:
@@ -225,6 +226,19 @@ public class MessagesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
 
 
     private void bindReceived(ReceivedHolder h, Message m) {
+        // In MessagesAdapter.java -> bindReceived()
+
+// Logic to show sender name
+        if (m.getGroupId()!=null && m.getSenderName() != null && !m.getSenderName().isEmpty()) {h.tvSenderName.setVisibility(View.VISIBLE);
+            h.tvSenderName.setText(m.getSenderName());
+        } else {
+            // OPTIONAL: If you want to debug why it disappears, enable this:
+            // h.tvSenderName.setVisibility(View.VISIBLE);
+            // h.tvSenderName.setText("Unknown");
+            Log.d("aDAPETRE",m.getSenderName() + " ");
+            h.tvSenderName.setVisibility(View.GONE);
+        }
+
 
         switch (m.getMessageType()) {
 
@@ -328,7 +342,7 @@ public class MessagesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
     }
 
     static class ReceivedHolder extends RecyclerView.ViewHolder {
-        TextView tvMessage, tvTime, tvFileName;
+        TextView tvMessage, tvTime, tvFileName,tvSenderName;
         ImageView ivMedia, ivPlay;
         View layoutDoc;
 
@@ -341,6 +355,7 @@ public class MessagesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
             ivMedia = v.findViewById(R.id.ivMedia);
             ivPlay = v.findViewById(R.id.ivPlayButton);
             tvTime = v.findViewById(R.id.tvTime);
+            tvSenderName = v.findViewById(R.id.tvSenderName);
             tvFileName = v.findViewById(R.id.tvFileName);
             layoutDoc = v.findViewById(R.id.layoutDocument);
 
