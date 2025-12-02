@@ -80,6 +80,8 @@ public class GroupChatActivity extends AppCompatActivity {
     private Activity activity;
     private Uri cameraImageUri;
 
+
+
     private static final int PICK_DOCUMENT_REQUEST_CODE = 101;
 
     private static final int REQUEST_CAMERA = 201;
@@ -166,7 +168,9 @@ public class GroupChatActivity extends AppCompatActivity {
     private void setupListeners() {
         ivSend.setOnClickListener(v -> sendTextMessage());
         ivAttach.setOnClickListener(v -> showAttachmentOptions());
-        ivAddMember.setOnClickListener(v -> openAddMember());
+//        ivAddMember.setOnClickListener(v -> openAddMember());
+        tvGroupName.setOnClickListener(v -> openAddMember());
+        ivGroupIcon.setOnClickListener(v -> openAddMember());
     }
 
     /* ------------------ LOAD MESSAGES (INITIAL + UPDATE) ------------------ */
@@ -519,6 +523,7 @@ public class GroupChatActivity extends AppCompatActivity {
     private void openAddMember() {
         Intent intent = new Intent(this, GroupMemberManagementActivity.class);
         intent.putExtra("groupId", groupId);
+        intent.putExtra("groupName",groupName);
         startActivity(intent);
     }
 

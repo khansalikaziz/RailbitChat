@@ -154,14 +154,14 @@ public interface ApiService {
     @GET("api/groups/{groupId}/members")
     Call<List<User>> getGroupMembers(@Path("groupId") Long groupId);
 
-    @POST("api/groups/{groupId}/members/{memberId}/remove")
-    Call<Void> removeMember(@Path("groupId") Long groupId, @Path("memberId") Long memberId);
+    @DELETE("api/groups/{groupId}/members/{userId}")
+    Call<Void> removeMember(@Path("groupId") Long groupId, @Path("userId") Long userId);
 
-    @POST("api/groups/{groupId}/members/{memberId}/makeAdmin")
-    Call<Void> makeAdmin(@Path("groupId") Long groupId, @Path("memberId") Long memberId);
+    @POST("api/groups/{groupId}/admins/{userId}")
+    Call<Void> makeAdmin(@Path("groupId") Long groupId, @Path("userId") Long userId);
 
-    @POST("api/groups/{groupId}/members/{memberId}/removeAdmin")
-    Call<Void> removeAdmin(@Path("groupId") Long groupId, @Path("memberId") Long memberId);
+    @DELETE("api/groups/{groupId}/admins/{userId}")
+    Call<Void> removeAdmin(@Path("groupId") Long groupId, @Path("userId") Long userId);
 
     @GET("api/groups/{groupId}/messages")
     Call<List<Message>> getGroupMessages(@Path("groupId") Long groupId);

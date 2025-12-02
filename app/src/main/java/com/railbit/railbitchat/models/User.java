@@ -15,7 +15,7 @@ public class User implements Serializable {
     @SerializedName("name")
     private String name;
 
-    @SerializedName("isAdmin")
+    @SerializedName("admin")
     private boolean isAdmin;
 
     @SerializedName("email")

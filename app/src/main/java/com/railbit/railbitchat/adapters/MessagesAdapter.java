@@ -232,10 +232,6 @@ public class MessagesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         if (m.getGroupId()!=null && m.getSenderName() != null && !m.getSenderName().isEmpty()) {h.tvSenderName.setVisibility(View.VISIBLE);
             h.tvSenderName.setText(m.getSenderName());
         } else {
-            // OPTIONAL: If you want to debug why it disappears, enable this:
-            // h.tvSenderName.setVisibility(View.VISIBLE);
-            // h.tvSenderName.setText("Unknown");
-            Log.d("aDAPETRE",m.getSenderName() + " ");
             h.tvSenderName.setVisibility(View.GONE);
         }
 
