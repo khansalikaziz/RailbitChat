@@ -1,22 +1,18 @@
 package com.railbit.railbitchat.api;
 
-
 import com.railbit.railbitchat.models.*;
 import com.railbit.railbitchat.response.GroupDto;
 import com.railbit.railbitchat.response.OtpResponse;
 import com.railbit.railbitchat.response.UploadResponse;
-
 import java.util.List;
 import java.util.Map;
 
 import okhttp3.MultipartBody;
-import okhttp3.RequestBody;
 import retrofit2.Call;
 import retrofit2.http.*;
 
 public interface ApiService {
 
-    // ============ AUTH APIs ============
     @Headers("Cache-Control: no-cache")
     @HEAD("")  // Empty path for base URL
     Call<Void> warmup();
@@ -127,11 +123,16 @@ public interface ApiService {
     );
 
     @POST("api/groups/{groupId}/members")
-    Call<Group> addMember(
+    Call<Group> addMembers(
+            @Path("groupId") Long groupId,
+            @Body List<Long> userIds
+    );
+
+    @GET("api/groups/{groupId}/is-admin")
+    Call<Boolean> isMemberAdmin(
             @Path("groupId") Long groupId,
             @Query("userId") Long userId
     );
-
 
     @DELETE("api/groups/{groupId}")
     Call<Void> deleteGroup(@Path("groupId") Long groupId);
@@ -176,6 +177,14 @@ public interface ApiService {
 
     @PUT("api/chats/{groupId}/read/{userId}")
     Call<Void> markGroupChatMessagesRead(@Path("groupId") long groupId, @Path("userId") long userId);
+
+
+    @GET("api/groups/{groupId}/non-members")
+    Call<List<User>> getNonGroupMember(
+            @Path("groupId") Long groupId,
+            @Query("userId") Long userId,
+            @Query("searchQuery") String searchQuery
+    );
 
     // Auth Response Model
     class AuthResponse {

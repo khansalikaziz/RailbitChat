@@ -12,6 +12,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
+import android.util.Log;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.EditText;
@@ -80,7 +81,7 @@ public class GroupChatActivity extends AppCompatActivity {
     private Activity activity;
     private Uri cameraImageUri;
 
-
+    private Long userId;
 
     private static final int PICK_DOCUMENT_REQUEST_CODE = 101;
 
@@ -97,6 +98,7 @@ public class GroupChatActivity extends AppCompatActivity {
         @Override
         public void run() {
             if (groupId != null && groupId != -1) {
+                isUserAdmin();
                 loadGroupMessagesUpdate();
             }
             handler.postDelayed(this, 5000);
@@ -118,6 +120,7 @@ public class GroupChatActivity extends AppCompatActivity {
 
         activity = this;
 
+        userId = SharedPrefsManager.getInstance(getApplicationContext()).getUserId();
         if (getIntent() != null) {
             groupId = getIntent().getLongExtra("groupId", -1);
             groupName = getIntent().getStringExtra("groupName");
@@ -128,6 +131,7 @@ public class GroupChatActivity extends AppCompatActivity {
         setupRecyclerView();
         setupListeners();
         loadGroupMessages();
+        isUserAdmin();
         subscribeToGroupMessages();
     }
 
@@ -168,7 +172,7 @@ public class GroupChatActivity extends AppCompatActivity {
     private void setupListeners() {
         ivSend.setOnClickListener(v -> sendTextMessage());
         ivAttach.setOnClickListener(v -> showAttachmentOptions());
-//        ivAddMember.setOnClickListener(v -> openAddMember());
+        ivAddMember.setOnClickListener(v -> openAddMemberActivity());
         tvGroupName.setOnClickListener(v -> openAddMember());
         ivGroupIcon.setOnClickListener(v -> openAddMember());
     }
@@ -527,6 +531,13 @@ public class GroupChatActivity extends AppCompatActivity {
         startActivity(intent);
     }
 
+    private void openAddMemberActivity() {
+        Intent intent = new Intent(this, AddMemberActivity.class);
+        intent.putExtra("groupId", groupId);
+        intent.putExtra("groupName",groupName);
+        startActivity(intent);
+    }
+
     @Override
     protected void onStart() {
         super.onStart();
@@ -544,6 +555,36 @@ public class GroupChatActivity extends AppCompatActivity {
         }
 
         markMessagesAsRead();
+    }
+
+    private void isUserAdmin(){
+        if (groupId == null || userId == null) {
+            Log.e("AdminCheck", "Null IDs!");
+            return;
+        }
+        apiService.isMemberAdmin(groupId, userId)
+                .enqueue(new Callback<Boolean>() {
+                    @Override
+                    public void onResponse(Call<Boolean> call, Response<Boolean> response) {
+                        if (response.isSuccessful()) {
+                            boolean isAdmin = response.body();
+                            if(isAdmin){
+                                ivAddMember.setVisibility(View.VISIBLE);
+                            }else{
+                                ivAddMember.setVisibility(View.GONE);
+                            }
+                            Log.d("AdminCheck", "User is admin: " + isAdmin);
+                        }else{
+                            Log.d("AdminCheck", "User is admin: errot");
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(Call<Boolean> call, Throwable t) {
+                        Log.e("AdminCheck", "Error", t);
+                    }
+                });
+
     }
 
     private void markMessagesAsRead() {
