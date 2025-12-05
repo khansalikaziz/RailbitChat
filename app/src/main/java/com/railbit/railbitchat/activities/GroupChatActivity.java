@@ -33,12 +33,14 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.DecodeFormat;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.railbit.railbitchat.R;
 import com.railbit.railbitchat.adapters.MessagesAdapter;
 import com.railbit.railbitchat.api.ApiClient;
 import com.railbit.railbitchat.api.ApiService;
 import com.railbit.railbitchat.api.WebSocketClient;
+import com.railbit.railbitchat.models.Group;
 import com.railbit.railbitchat.models.Message;
 import com.railbit.railbitchat.response.UploadResponse;
 import com.railbit.railbitchat.utils.FileUtils;
@@ -55,6 +57,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import de.hdodenhof.circleimageview.CircleImageView;
 import okhttp3.MediaType;
 import okhttp3.MultipartBody;
 import okhttp3.RequestBody;
@@ -69,7 +72,8 @@ public class GroupChatActivity extends AppCompatActivity {
     private String groupIconUrl;
 
     private TextView tvGroupName;
-    private ImageView ivGroupIcon, ivSend, ivAttach, ivAddMember;
+    private ImageView ivSend, ivAttach, ivAddMember,ivEditGroup;
+    private CircleImageView ivGroupIcon;
     private EditText etMessage;
     private RecyclerView recyclerView;
     private ProgressBar progressBar;
@@ -141,6 +145,7 @@ public class GroupChatActivity extends AppCompatActivity {
         ivSend = findViewById(R.id.ivSend);
         ivAttach = findViewById(R.id.ivAttach);
         ivAddMember = findViewById(R.id.ivAddMember);
+        ivEditGroup = findViewById(R.id.ivEditGroup);
         etMessage = findViewById(R.id.etMessage);
         recyclerView = findViewById(R.id.recyclerView);
         progressBar = findViewById(R.id.progressBar);
@@ -148,14 +153,8 @@ public class GroupChatActivity extends AppCompatActivity {
         messageList = new ArrayList<>();
         apiService = ApiClient.getApiService(this);
 
-        tvGroupName.setText(groupName);
-        if (groupIconUrl != null) {
-            Glide.with(this)
-                    .load(groupIconUrl)
-                    .diskCacheStrategy(DiskCacheStrategy.ALL)
-                    .placeholder(R.drawable.ic_whatsapp_logo)
-                    .into(ivGroupIcon);
-        }
+
+        loadGroups();
     }
 
     private void setupRecyclerView() {
@@ -173,8 +172,16 @@ public class GroupChatActivity extends AppCompatActivity {
         ivSend.setOnClickListener(v -> sendTextMessage());
         ivAttach.setOnClickListener(v -> showAttachmentOptions());
         ivAddMember.setOnClickListener(v -> openAddMemberActivity());
+        ivEditGroup.setOnClickListener(v -> openGroupManagementActivity());
         tvGroupName.setOnClickListener(v -> openAddMember());
         ivGroupIcon.setOnClickListener(v -> openAddMember());
+    }
+
+    private void openGroupManagementActivity() {
+        Intent intent = new Intent(this, GroupManagementActivity.class);
+        intent.putExtra("groupId", groupId);
+        intent.putExtra("groupName",groupName);
+        startActivity(intent);
     }
 
     /* ------------------ LOAD MESSAGES (INITIAL + UPDATE) ------------------ */
@@ -538,6 +545,54 @@ public class GroupChatActivity extends AppCompatActivity {
         startActivity(intent);
     }
 
+    private void loadGroups() {
+        if (userId == null || groupId==null) {
+            Toast.makeText(getApplicationContext(),"Server error with group loading... ",Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        apiService.getGroupById(groupId,userId).enqueue(new Callback<Group>() {
+            @Override
+            public void onResponse(Call<Group> call, Response<Group> response) {
+
+                if (response.isSuccessful() && response.body() != null) {
+                    Group group = response.body();
+                    loadGroupData(group);
+                } else {
+                    Toast.makeText(getApplicationContext(), "Failed to load groups", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<Group> call, Throwable t) {
+                Log.d("Error", "Network error: " + t.getMessage());
+                Toast.makeText(getApplicationContext(), "Network error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+    private void loadGroupData(Group group){
+        if (groupId == null || groupId == -1) return;
+        tvGroupName.setText(group.getName());
+        if (group.getGroupIcon() != null && !group.getGroupIcon().isEmpty()) {
+
+            Glide.with(getApplicationContext())
+                    .load(Constants.BASE_URL_ONE + group.getGroupIcon())
+                    .placeholder(R.drawable.ic_whatsapp_logo)
+                    .dontAnimate()                     // important with CircleImageView
+                    .override(200, 200)                // or your desired size
+                    .centerCrop()                      // keeps aspect ratio, fills 40dp circle
+                    .format(DecodeFormat.PREFER_ARGB_8888) // better quality than RGB_565
+                    .into(ivGroupIcon);
+
+        }else{
+            Glide.with(this)
+                    .load(R.drawable.ic_whatsapp_logo)
+                    .placeholder(R.drawable.ic_whatsapp_logo)
+                    .circleCrop()
+                    .into(ivGroupIcon);
+        }
+    }
+
     @Override
     protected void onStart() {
         super.onStart();
@@ -555,6 +610,7 @@ public class GroupChatActivity extends AppCompatActivity {
         }
 
         markMessagesAsRead();
+        loadGroups();
     }
 
     private void isUserAdmin(){
@@ -570,8 +626,10 @@ public class GroupChatActivity extends AppCompatActivity {
                             boolean isAdmin = response.body();
                             if(isAdmin){
                                 ivAddMember.setVisibility(View.VISIBLE);
+                                ivEditGroup.setVisibility(View.VISIBLE);
                             }else{
                                 ivAddMember.setVisibility(View.GONE);
+                                ivEditGroup.setVisibility(View.GONE);
                             }
                             Log.d("AdminCheck", "User is admin: " + isAdmin);
                         }else{
