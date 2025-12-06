@@ -266,8 +266,8 @@ public class GroupManagementActivity extends AppCompatActivity {
                 .load(uri)
                 .placeholder(R.drawable.ic_whatsapp_logo)
                 .dontAnimate()                     // important with CircleImageView
-                .override(200, 200)                // or your desired size
-                .centerCrop()                      // keeps aspect ratio, fills 40dp circle
+                .override(200, 200)   // or your desired size
+                .centerCrop()                     // keeps aspect ratio, fills 40dp circle
                 .format(DecodeFormat.PREFER_ARGB_8888) // better quality than RGB_565
                 .into(ivProfile);
     }

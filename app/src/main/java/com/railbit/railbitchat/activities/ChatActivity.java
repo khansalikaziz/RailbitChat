@@ -178,7 +178,6 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
         VideoCallActivity.start(this, receiverId, receiverName, receiverProfile, "AUDIO", false);
     }
 
-
     private void observeSignalingState() {
         SignalingClient signalingClient = WebRTCManager.getInstance().getSignalingClient();
         if (signalingClient != null) {

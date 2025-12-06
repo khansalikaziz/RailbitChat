@@ -1,6 +1,7 @@
 package com.railbit.railbitchat.api;
 
 import com.railbit.railbitchat.models.*;
+import com.railbit.railbitchat.response.ApiResponse;
 import com.railbit.railbitchat.response.GroupDto;
 import com.railbit.railbitchat.response.OtpResponse;
 import com.railbit.railbitchat.response.UploadResponse;
@@ -111,6 +112,13 @@ public interface ApiService {
             @Path("groupId") Long groupId,
             @Query("userId") Long userId
     );
+
+    @POST("api/groups/{groupId}/messages/mark-read")
+    Call<ApiResponse> markGroupMessagesAsRead(
+            @Path("groupId") Long groupId,
+            @Query("userId") Long userId
+    );
+
 
     @PUT("api/groups/{groupId}")
     Call<Group> updateGroup(@Path("groupId") Long groupId, @Body Group group);

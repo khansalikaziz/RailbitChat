@@ -147,12 +147,12 @@ public class GroupsFragment extends Fragment {
             return;
         }
 
-        progressBar.setVisibility(View.VISIBLE);
+//        progressBar.setVisibility(View.VISIBLE);
 
         apiService.getUserGroups(currentUserId).enqueue(new Callback<List<GroupDto>>() {
             @Override
             public void onResponse(Call<List<GroupDto>> call, Response<List<GroupDto>> response) {
-                progressBar.setVisibility(View.GONE);
+//                progressBar.setVisibility(View.GONE);
 
                 if (response.isSuccessful() && response.body() != null) {
                     groupList.clear();
@@ -174,7 +174,7 @@ public class GroupsFragment extends Fragment {
 
             @Override
             public void onFailure(Call<List<GroupDto>> call, Throwable t) {
-                progressBar.setVisibility(View.GONE);
+//                progressBar.setVisibility(View.GONE);
                 groupList.clear();
                 groupsAdapter.updateGroupList(groupList);
                 showEmptyGroups();
@@ -183,6 +183,8 @@ public class GroupsFragment extends Fragment {
             }
         });
     }
+
+
 
     private void openGroupChatActivity(GroupDto group) {
         Intent intent = new Intent(requireContext(), GroupChatActivity.class);

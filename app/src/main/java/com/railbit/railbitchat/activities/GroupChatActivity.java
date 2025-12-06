@@ -42,6 +42,7 @@ import com.railbit.railbitchat.api.ApiService;
 import com.railbit.railbitchat.api.WebSocketClient;
 import com.railbit.railbitchat.models.Group;
 import com.railbit.railbitchat.models.Message;
+import com.railbit.railbitchat.response.ApiResponse;
 import com.railbit.railbitchat.response.UploadResponse;
 import com.railbit.railbitchat.utils.FileUtils;
 import com.railbit.railbitchat.utils.PermissionUtils;
@@ -104,6 +105,7 @@ public class GroupChatActivity extends AppCompatActivity {
             if (groupId != null && groupId != -1) {
                 isUserAdmin();
                 loadGroupMessagesUpdate();
+                markMessagesAsRead();
             }
             handler.postDelayed(this, 5000);
         }
@@ -613,6 +615,30 @@ public class GroupChatActivity extends AppCompatActivity {
         loadGroups();
     }
 
+    private void markMessagesAsRead() {
+        if (userId == null || groupId==null) {
+            Toast.makeText(getApplicationContext(),"Server error with group loading... ",Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        apiService.markGroupMessagesAsRead(groupId,userId).enqueue(new Callback<ApiResponse>() {
+            @Override
+            public void onResponse(Call<ApiResponse> call, Response<ApiResponse> response) {
+
+                if (response.isSuccessful() && response.body() != null) {
+                } else {
+                    Toast.makeText(getApplicationContext(), "Failed to load groups", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse> call, Throwable t) {
+                Log.d("Error", "Network error: " + t.getMessage());
+                Toast.makeText(getApplicationContext(), "Network error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
     private void isUserAdmin(){
         if (groupId == null || userId == null) {
             Log.e("AdminCheck", "Null IDs!");
@@ -645,25 +671,25 @@ public class GroupChatActivity extends AppCompatActivity {
 
     }
 
-    private void markMessagesAsRead() {
-        if (groupId == null || groupId == -1) return;
-
-        long userId = SharedPrefsManager.getInstance(this).getUserId();
+//    private void markMessagesAsRead() {
+//        if (groupId == null || groupId == -1) return;
 //
-//        apiService.markGroupChatMessagesRead(groupId, userId).enqueue(new Callback<Void>() {
-//            @Override
-//            public void onResponse(Call<Void> call, Response<Void> response) {
-//                // Success: Messages marked as read on server
-//                Toast.makeText(getApplicationContext(),"Read",Toast.LENGTH_SHORT).show();
-//            }
-//
-//            @Override
-//            public void onFailure(Call<Void> call, Throwable t) {
-//                // Failure: Could not mark as read
-//                Toast.makeText(getApplicationContext(),"Fail",Toast.LENGTH_SHORT).show();
-//            }
-//        });
-    }
+//        long userId = SharedPrefsManager.getInstance(this).getUserId();
+////
+////        apiService.markGroupChatMessagesRead(groupId, userId).enqueue(new Callback<Void>() {
+////            @Override
+////            public void onResponse(Call<Void> call, Response<Void> response) {
+////                // Success: Messages marked as read on server
+////                Toast.makeText(getApplicationContext(),"Read",Toast.LENGTH_SHORT).show();
+////            }
+////
+////            @Override
+////            public void onFailure(Call<Void> call, Throwable t) {
+////                // Failure: Could not mark as read
+////                Toast.makeText(getApplicationContext(),"Fail",Toast.LENGTH_SHORT).show();
+////            }
+////        });
+//    }
 
 
     @Override
