@@ -35,8 +35,10 @@ import com.railbit.railbitchat.utils.SharedPrefsManager;
 import com.railbit.railbitchat.webrtc.SignalingClient;
 import com.railbit.railbitchat.webrtc.WebRTCManager;
 
+import org.json.JSONObject;
 
-public class MainActivity extends AppCompatActivity {
+
+public class MainActivity extends AppCompatActivity implements com.railbit.railbitchat.group.SignalingClient.Listener {
 
     private TabLayout tabLayout;
     private ViewPager2 viewPager;
@@ -52,19 +54,31 @@ public class MainActivity extends AppCompatActivity {
 
     private Long currentUserId;
 
-
+    private com.railbit.railbitchat.group.SignalingClient signalingClient;
+    private boolean isConnected = false;
+    private String token;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
+        SharedPrefsManager prefsManager = SharedPrefsManager.getInstance(this);
+        token = prefsManager.getToken();
+
+        signalingClient = com.railbit.railbitchat.group.SignalingClient.getInstance();
+        signalingClient.setListener(this);
+        currentUserId = SharedPrefsManager.getInstance(getApplicationContext()).getUserId();
+        if (currentUserId != null && token != null) {
+            signalingClient.init(String.valueOf(currentUserId), token);
+        }
+
         mainHandler = new Handler(Looper.getMainLooper());
         initViews();
         setupToolbar();
         setupViewPager();
 
-        currentUserId = SharedPrefsManager.getInstance(getApplicationContext()).getUserId();
+
 
         if (!isServiceRunning(SignalingForegroundService.class)) {
             Intent serviceIntent = new Intent(this, SignalingForegroundService.class);
@@ -86,10 +100,57 @@ public class MainActivity extends AppCompatActivity {
 
         registerNetworkCallback();
     }
+    @Override
+    public void onConnectionEstablished() {
+        isConnected = true;
+        runOnUiThread(() ->
+                Toast.makeText(this, "Group Server Connected!", Toast.LENGTH_SHORT).show()
+        );
+    }
 
+    @Override
+    public void onMessageReceived(com.railbit.railbitchat.group.SignalingClient.SignalMessage msg) {
+        runOnUiThread(() -> {
+            if (msg == null) return;
+            Log.d("Dashboard", "Msg: " + msg.type + " from " + msg.fromUserId);
 
+            if ("CALL_INVITE".equals(msg.type)) {
+                try {
+                    String roomId = null;
 
+                    // 1. Priority: Check top-level roomId (Used for Group Calls from Backend)
+                    if (msg.roomId != null && !msg.roomId.isEmpty()) {
+                        roomId = msg.roomId;
+                    }
 
+                    // 2. Fallback: Check payload (Used for legacy/direct calls)
+                    if (roomId == null && msg.payload != null && !msg.payload.isEmpty()) {
+                        try {
+                            JSONObject json = new JSONObject(msg.payload);
+                            roomId = json.optString("roomId");
+                        } catch (Exception e) {
+                            Log.w("Dashboard", "Payload was not JSON or empty: " + e.getMessage());
+                        }
+                    }
+
+                    // 3. Final Check
+                    if (roomId != null && !roomId.isEmpty()) {
+                        Log.d("Dashboard", "Incoming Call from: " + msg.fromUserId + " Room: " + roomId);
+                        Intent intent = new Intent(this, com.railbit.railbitchat.group.IncomingCallActivity.class);
+                        intent.putExtra("roomId", roomId);
+                        intent.putExtra("fromUserId", msg.fromUserId);
+                        startActivity(intent);
+                    } else {
+                        Log.e("Dashboard", "ERROR: Invite received but RoomID is missing.");
+                    }
+
+                } catch (Exception e) {
+                    Log.e("Dashboard", "Error processing invite: " + e.getMessage());
+                    e.printStackTrace();
+                }
+            }
+        });
+    }
 
     private void checkNotificationPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -249,6 +310,10 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+
+        if (signalingClient != null) {
+            signalingClient.setListener(this);
+        }
         // Re-check signaling state when app resumes
         observeSignalingState();
         connectWebSocket();

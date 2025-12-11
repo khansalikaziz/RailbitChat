@@ -42,6 +42,7 @@ import com.railbit.railbitchat.api.ApiService;
 import com.railbit.railbitchat.api.WebSocketClient;
 import com.railbit.railbitchat.models.Group;
 import com.railbit.railbitchat.models.Message;
+import com.railbit.railbitchat.models.User;
 import com.railbit.railbitchat.response.ApiResponse;
 import com.railbit.railbitchat.response.UploadResponse;
 import com.railbit.railbitchat.utils.FileUtils;
@@ -50,13 +51,18 @@ import com.railbit.railbitchat.utils.SharedPrefsManager;
 import com.railbit.railbitchat.utils.MessageDiffCallback;
 import com.railbit.railbitchat.utils.Constants;
 
+import org.json.JSONObject;
+
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 import de.hdodenhof.circleimageview.CircleImageView;
 import okhttp3.MediaType;
@@ -66,14 +72,14 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-public class GroupChatActivity extends AppCompatActivity {
+public class GroupChatActivity extends AppCompatActivity implements com.railbit.railbitchat.group.SignalingClient.Listener{
 
     private Long groupId;
     private String groupName;
     private String groupIconUrl;
 
     private TextView tvGroupName;
-    private ImageView ivSend, ivAttach, ivAddMember,ivEditGroup;
+    private ImageView ivSend, ivAttach, ivAddMember,ivEditGroup,ivCallGroup;
     private CircleImageView ivGroupIcon;
     private EditText etMessage;
     private RecyclerView recyclerView;
@@ -119,6 +125,16 @@ public class GroupChatActivity extends AppCompatActivity {
         handler.removeCallbacks(runnable);
     }
 
+    private Long currentUserId;
+
+    private com.railbit.railbitchat.group.SignalingClient signalingClient;
+    private boolean isConnected = false;
+    private String token;
+
+    private String targetUserIds="";
+
+    private List<User> allMembers =  new ArrayList<>();
+
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -127,12 +143,13 @@ public class GroupChatActivity extends AppCompatActivity {
         activity = this;
 
         userId = SharedPrefsManager.getInstance(getApplicationContext()).getUserId();
+        currentUserId = userId;
         if (getIntent() != null) {
             groupId = getIntent().getLongExtra("groupId", -1);
             groupName = getIntent().getStringExtra("groupName");
             groupIconUrl = getIntent().getStringExtra("groupIcon");
         }
-
+        connect();
         initViews();
         setupRecyclerView();
         setupListeners();
@@ -140,12 +157,77 @@ public class GroupChatActivity extends AppCompatActivity {
         isUserAdmin();
         subscribeToGroupMessages();
     }
+    private void connect(){
+        SharedPrefsManager prefsManager = SharedPrefsManager.getInstance(this);
+        token = prefsManager.getToken();
+        signalingClient = com.railbit.railbitchat.group.SignalingClient.getInstance();
+        signalingClient.setListener(this);
+        currentUserId = SharedPrefsManager.getInstance(getApplicationContext()).getUserId();
+        if (currentUserId != null && token != null) {
+            signalingClient.init(String.valueOf(currentUserId), token);
+        }
+
+    }
+
+    @Override
+    public void onConnectionEstablished() {
+        isConnected = true;
+        runOnUiThread(() ->
+                Toast.makeText(this, "Group Server Connected!", Toast.LENGTH_SHORT).show()
+        );
+    }
+
+    @Override
+    public void onMessageReceived(com.railbit.railbitchat.group.SignalingClient.SignalMessage msg) {
+        runOnUiThread(() -> {
+            if (msg == null) return;
+            Log.d("Dashboard", "Msg: " + msg.type + " from " + msg.fromUserId);
+
+            if ("CALL_INVITE".equals(msg.type)) {
+                try {
+                    String roomId = null;
+
+                    // 1. Priority: Check top-level roomId (Used for Group Calls from Backend)
+                    if (msg.roomId != null && !msg.roomId.isEmpty()) {
+                        roomId = msg.roomId;
+                    }
+
+                    // 2. Fallback: Check payload (Used for legacy/direct calls)
+                    if (roomId == null && msg.payload != null && !msg.payload.isEmpty()) {
+                        try {
+                            JSONObject json = new JSONObject(msg.payload);
+                            roomId = json.optString("roomId");
+                        } catch (Exception e) {
+                            Log.w("Dashboard", "Payload was not JSON or empty: " + e.getMessage());
+                        }
+                    }
+
+                    // 3. Final Check
+                    if (roomId != null && !roomId.isEmpty()) {
+                        Log.d("Dashboard", "Incoming Call from: " + msg.fromUserId + " Room: " + roomId);
+                        Intent intent = new Intent(this, com.railbit.railbitchat.group.IncomingCallActivity.class);
+                        intent.putExtra("roomId", roomId);
+                        intent.putExtra("fromUserId", msg.fromUserId);
+                        startActivity(intent);
+                    } else {
+                        Log.e("Dashboard", "ERROR: Invite received but RoomID is missing.");
+                    }
+
+                } catch (Exception e) {
+                    Log.e("Dashboard", "Error processing invite: " + e.getMessage());
+                    e.printStackTrace();
+                }
+            }
+        });
+    }
+
 
     private void initViews() {
         tvGroupName = findViewById(R.id.tvGroupName);
         ivGroupIcon = findViewById(R.id.ivGroupIcon);
         ivSend = findViewById(R.id.ivSend);
         ivAttach = findViewById(R.id.ivAttach);
+        ivCallGroup = findViewById(R.id.ivCallGroup);
         ivAddMember = findViewById(R.id.ivAddMember);
         ivEditGroup = findViewById(R.id.ivEditGroup);
         etMessage = findViewById(R.id.etMessage);
@@ -177,6 +259,31 @@ public class GroupChatActivity extends AppCompatActivity {
         ivEditGroup.setOnClickListener(v -> openGroupManagementActivity());
         tvGroupName.setOnClickListener(v -> openAddMember());
         ivGroupIcon.setOnClickListener(v -> openAddMember());
+        ivCallGroup.setOnClickListener(v -> groupCall());
+    }
+
+    private void groupCall() {
+        String csv = targetUserIds.trim();
+        if (csv.isEmpty()) {
+            Toast.makeText(this, "Enter callee ID", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // Generate the Room ID HERE so both sides match
+        String tempRoomId = UUID.randomUUID().toString();
+
+        Log.d("Dashboard", "Sending invite to: " + csv + " with RoomID: " + tempRoomId);
+
+        // FIX: Send the invite using the generated RoomID
+        signalingClient.sendInvite(csv, tempRoomId);
+
+        Intent i = new Intent(this, com.railbit.railbitchat.group.VideoCallActivity.class);
+        i.putExtra("roomId", tempRoomId);
+        i.putExtra("isCaller", true);
+        i.putExtra("calleeCsv", csv);
+        i.putExtra("remoteUserId", csv); // This provides the "toUser" for the OFFER and ICE candidates
+
+        startActivity(i);
     }
 
     private void openGroupManagementActivity() {
@@ -559,6 +666,36 @@ public class GroupChatActivity extends AppCompatActivity {
 
                 if (response.isSuccessful() && response.body() != null) {
                     Group group = response.body();
+                    allMembers.clear();
+                    allMembers.addAll(group.getMembers());
+                    allMembers.addAll(group.getAdmins());
+
+// 1. Remove current user from the list
+                    for (int i = 0; i < allMembers.size(); i++) {
+                        // Assuming User object has getId() or getUserId() method
+                        if (allMembers.get(i).getId().equals(userId)) {
+                            allMembers.remove(i);
+                            i--; // Adjust index after removal
+                        }
+                    }
+
+// 2. Generate comma-separated string of IDs (Handling duplicates)
+                    StringBuilder sb = new StringBuilder();
+                    Set<Long> uniqueIds = new HashSet<>();
+
+                    for (User member : allMembers) {
+                        Long mId = member.getId();
+                        if (!uniqueIds.contains(mId)) {
+                            if (sb.length() > 0) {
+                                sb.append(",");
+                            }
+                            sb.append(mId);
+                            uniqueIds.add(mId);
+                        }
+                    }
+
+// This is the string you wanted: "2,3,4"
+                    targetUserIds = sb.toString();
                     loadGroupData(group);
                 } else {
                     Toast.makeText(getApplicationContext(), "Failed to load groups", Toast.LENGTH_SHORT).show();
@@ -604,6 +741,9 @@ public class GroupChatActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (signalingClient != null) {
+            signalingClient.setListener(this);
+        }
 
         startRepeatingTask();
         // If you need to re-subscribe or reconnect WebSocket, do it here similar to ChatActivity

@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:keepScreenOn="true"
+    android:background="@android:color/black">
+
+    <!-- 1. MAIN PINNED VIDEO -->
+    <FrameLayout
+        android:id="@+id/main_video_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@android:color/black" />
+
+    <!-- 2. PARTICIPANTS LIST -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/peers_recycler_view"
+        android:layout_width="match_parent"
+        android:layout_height="120dp"
+        android:layout_marginBottom="100dp"
+        android:orientation="horizontal"
+        android:padding="8dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <!-- TOP CONTROLS (Flip & Speaker) -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <ImageView
+            android:id="@+id/btn_switch_camera"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/circle_bg_gray"
+            android:padding="10dp"
+            android:src="@drawable/ic_cameraswitch"
+            android:layout_marginBottom="12dp"/>
+
+        <ImageView
+            android:id="@+id/btn_audio_output"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/circle_bg_gray"
+            android:padding="10dp"
+            android:src="@drawable/ic_volume_up" />
+    </LinearLayout>
+
+    <!-- 3. BOTTOM CONTROLS -->
+    <LinearLayout
+        android:id="@+id/controlLayout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#99000000"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingVertical="24dp"
+        app:layout_constraintBottom_toBottomOf="parent">
+
+        <ImageView
+            android:id="@+id/btn_participants"
+            android:layout_width="50dp"
+            android:layout_height="50dp"
+            android:layout_marginEnd="20dp"
+            android:background="@drawable/circle_bg_gray"
+            android:padding="12dp"
+            android:src="@drawable/group" />
+
+        <ImageView
+            android:id="@+id/btn_mic"
+            android:layout_width="50dp"
+            android:layout_height="50dp"
+            android:layout_marginEnd="20dp"
+            android:background="@drawable/circle_bg_gray"
+            android:padding="12dp"
+            android:src="@drawable/ic_mic_on" />
+
+        <ImageView
+            android:id="@+id/btn_end"
+            android:layout_width="65dp"
+            android:layout_height="65dp"
+            android:layout_marginEnd="20dp"
+            android:background="@drawable/circle_bg_red"
+            android:padding="15dp"
+            android:src="@drawable/ic_call_end" />
+
+        <ImageView
+            android:id="@+id/btn_camera"
+            android:layout_width="50dp"
+            android:layout_height="50dp"
+            android:background="@drawable/circle_bg_gray"
+            android:padding="12dp"
+            android:src="@drawable/ic_videocam" />
+
+    </LinearLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

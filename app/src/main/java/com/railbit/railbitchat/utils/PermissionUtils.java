@@ -13,6 +13,10 @@ public class PermissionUtils {
 
     public static final int PERMISSION_REQUEST_CODE = 1000;
 
+    public static final String[] CALL_PERMISSIONS = new String[] {
+            Manifest.permission.CAMERA,
+            Manifest.permission.RECORD_AUDIO
+    };
     // Storage Permissions
     public static String[] getStoragePermissions() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
