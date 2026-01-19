@@ -29,6 +29,7 @@ import com.railbit.railbitchat.R;
 import com.railbit.railbitchat.models.Message;
 import com.railbit.railbitchat.utils.Constants;
 import com.railbit.railbitchat.utils.DateTimeUtils;
+import com.railbit.railbitchat.utils.LongKeyEncryptionUtil;
 import com.railbit.railbitchat.utils.SharedPrefsManager;
 
 import java.util.HashMap;
@@ -142,7 +143,7 @@ public class MessagesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
                 h.ivMedia.setVisibility(View.GONE);
                 h.layoutDoc.setVisibility(View.GONE);
                 h.tvMessage.setVisibility(View.VISIBLE);
-                h.tvMessage.setText(m.getContent());
+                h.tvMessage.setText(LongKeyEncryptionUtil.decrypt(m.getContent(),m.getChatId()));
                 h.ivStatus.setImageResource(m.getStatus() == Message.MessageStatus.READ ? R.drawable.ic_check : R.drawable.check_unread);
                 break;
 
@@ -242,7 +243,7 @@ public class MessagesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
                 h.ivMedia.setVisibility(View.GONE);
                 h.layoutDoc.setVisibility(View.GONE);
                 h.tvMessage.setVisibility(View.VISIBLE);
-                h.tvMessage.setText(m.getContent());
+                h.tvMessage.setText(LongKeyEncryptionUtil.decrypt(m.getContent(),m.getChatId()));
                 break;
 
             case IMAGE:

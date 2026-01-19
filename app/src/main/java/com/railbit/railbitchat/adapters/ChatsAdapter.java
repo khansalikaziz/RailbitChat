@@ -15,10 +15,13 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.railbit.railbitchat.R;
 import com.railbit.railbitchat.models.Chat;
+import com.railbit.railbitchat.models.Message;
 import com.railbit.railbitchat.models.User;
 import com.railbit.railbitchat.utils.ChatDiffCallback;
 import com.railbit.railbitchat.utils.Constants;
 import com.railbit.railbitchat.utils.DateTimeUtils;
+import com.railbit.railbitchat.utils.LongKeyEncryptionUtil;
+
 import de.hdodenhof.circleimageview.CircleImageView;
 import java.util.ArrayList;
 import java.util.List;
@@ -96,7 +99,12 @@ public class ChatsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         // For regular chats, show last message
         String lastMessage = chat.getLastMessage();
         if (lastMessage != null && !lastMessage.trim().isEmpty()) {
-            holder.tvLastMessage.setText(lastMessage);
+            if(chat.getType() == Message.MessageType.TEXT){
+                holder.tvLastMessage.setText(LongKeyEncryptionUtil.decrypt(lastMessage,chat.getId()));
+            }else{
+                holder.tvLastMessage.setText(lastMessage);
+            }
+
         } else {
             holder.tvLastMessage.setText("No messages yet");
             holder.tvLastMessage.setTextColor(context.getResources().getColor(R.color.text_secondary, context.getTheme()));

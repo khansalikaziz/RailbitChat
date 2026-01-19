@@ -3,6 +3,7 @@ package com.railbit.railbitchat.group;
 
 import android.util.Log;
 import com.google.gson.Gson;
+import com.railbit.railbitchat.utils.Constants;
 
 
 import org.json.JSONException;
@@ -52,7 +53,7 @@ public class SignalingClient {
 //        String url = "ws://192.168.1.211:8080/ws/websocket";
 
         // Point to the new standard endpoint
-        String url = "ws://192.168.1.211:8080/ws/websocket";
+        String url = Constants.WS_URL;
         // 2. Setup Headers for Authentication
         List<StompHeader> headers = new ArrayList<>();
         // IMPORTANT: Add the "Bearer" prefix if your backend expects it (standard JWT)

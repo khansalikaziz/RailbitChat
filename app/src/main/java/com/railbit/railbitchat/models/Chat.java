@@ -32,8 +32,19 @@ public class Chat implements Serializable {
     @SerializedName("lastSeen")
     private String lastSeen;
 
+    @SerializedName("type")
+    private Message.MessageType type;
+
     // Constructors
     public Chat() {}
+
+    public void setType(Message.MessageType type) {
+        this.type = type;
+    }
+
+    public Message.MessageType getType() {
+        return type;
+    }
 
     // Getters and Setters
     public Long getId() { return id; }
@@ -66,4 +77,8 @@ public class Chat implements Serializable {
 
     public String getLastSeen() { return lastSeen; }
     public void setLastSeen(String lastSeen) { this.lastSeen = lastSeen; }
+
+    public enum MessageType {
+        TEXT, IMAGE, VIDEO, AUDIO, DOCUMENT, VOICE
+    }
 }

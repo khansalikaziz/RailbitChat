@@ -47,6 +47,7 @@ import com.railbit.railbitchat.services.SignalingForegroundService;
 import com.railbit.railbitchat.utils.Constants;
 import com.railbit.railbitchat.utils.DateTimeUtils;
 import com.railbit.railbitchat.utils.FileUtils;
+import com.railbit.railbitchat.utils.LongKeyEncryptionUtil;
 import com.railbit.railbitchat.utils.MessageDiffCallback;
 import com.railbit.railbitchat.utils.PermissionUtils;
 import com.railbit.railbitchat.utils.SharedPrefsManager;
@@ -392,11 +393,11 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
     private void sendTextMessage() {
         String msg = etMessage.getText().toString().trim();
         if (msg.isEmpty()) return;
-
+        String content = LongKeyEncryptionUtil.encrypt(msg,chatId);
         Message message = new Message();
         message.setSenderId(SharedPrefsManager.getInstance(context).getUserId());
         message.setChatId(chatId);
-        message.setContent(msg);
+        message.setContent(content);
         message.setMessageType(Message.MessageType.TEXT);
         progressBar.setVisibility(View.VISIBLE);
 
