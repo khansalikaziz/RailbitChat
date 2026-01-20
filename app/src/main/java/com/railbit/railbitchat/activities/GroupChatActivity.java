@@ -46,6 +46,7 @@ import com.railbit.railbitchat.models.User;
 import com.railbit.railbitchat.response.ApiResponse;
 import com.railbit.railbitchat.response.UploadResponse;
 import com.railbit.railbitchat.utils.FileUtils;
+import com.railbit.railbitchat.utils.LongKeyEncryptionUtil;
 import com.railbit.railbitchat.utils.PermissionUtils;
 import com.railbit.railbitchat.utils.SharedPrefsManager;
 import com.railbit.railbitchat.utils.MessageDiffCallback;
@@ -382,11 +383,13 @@ public class GroupChatActivity extends AppCompatActivity implements com.railbit.
         if (msg.isEmpty()) return;
         if (groupId == null || groupId == -1) return;
 
+        
         Message message = new Message();
         message.setGroupId(groupId);
-        message.setContent(msg);
-        message.setMessageType(Message.MessageType.TEXT);
         message.setSenderId(SharedPrefsManager.getInstance(this).getUserId());
+        Long key = groupId + message.getSenderId();
+        message.setContent(LongKeyEncryptionUtil.encrypt(msg,key));
+        message.setMessageType(Message.MessageType.TEXT);
 
         // send via WebSocket
         WebSocketClient.getInstance().sendMessage(message);

@@ -16,6 +16,7 @@ import com.railbit.railbitchat.response.GroupDto;
 import com.railbit.railbitchat.utils.Constants;
 import com.railbit.railbitchat.utils.DateTimeUtils;
 import com.railbit.railbitchat.utils.GroupDiffCallback;
+import com.railbit.railbitchat.utils.LongKeyEncryptionUtil;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -61,7 +62,12 @@ public class GroupsAdapter extends RecyclerView.Adapter<GroupsAdapter.GroupViewH
         // Show description or last message
         String lastMessage = group.lastMessage;
         if (lastMessage != null && !lastMessage.trim().isEmpty()) {
-            holder.tvLastMessage.setText(lastMessage);
+            if(group.senderId!=null && group.type.equals("TEXT")){
+                holder.tvLastMessage.setText(LongKeyEncryptionUtil.decrypt(lastMessage,group.id+group.senderId));
+            }else{
+                holder.tvLastMessage.setText(lastMessage);
+            }
+
         } else if (group.description != null && !group.description.trim().isEmpty()) {
             holder.tvLastMessage.setText(group.description);
         } else {

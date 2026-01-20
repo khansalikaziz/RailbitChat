@@ -1,5 +1,6 @@
 package com.railbit.railbitchat.response;
 
+import com.railbit.railbitchat.models.Message;
 import com.railbit.railbitchat.models.User;
 
 import java.time.LocalDateTime;
@@ -17,6 +18,8 @@ public class GroupDto {
     public List<User> admins;
     public String lastMessage;
     public String lastMessageTime;
+    public String type;
+    public Long senderId;
     public int unreadCount;
     public String createdAt;
 }

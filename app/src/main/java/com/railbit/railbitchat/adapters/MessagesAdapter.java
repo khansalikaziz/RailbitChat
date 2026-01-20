@@ -143,7 +143,7 @@ public class MessagesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
                 h.ivMedia.setVisibility(View.GONE);
                 h.layoutDoc.setVisibility(View.GONE);
                 h.tvMessage.setVisibility(View.VISIBLE);
-                h.tvMessage.setText(LongKeyEncryptionUtil.decrypt(m.getContent(),m.getChatId()));
+                h.tvMessage.setText(LongKeyEncryptionUtil.decrypt(m.getContent(),m.getGroupId()!=null?(m.getGroupId()+m.getSenderId()):m.getChatId()));
                 h.ivStatus.setImageResource(m.getStatus() == Message.MessageStatus.READ ? R.drawable.ic_check : R.drawable.check_unread);
                 break;
 
@@ -243,7 +243,7 @@ public class MessagesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
                 h.ivMedia.setVisibility(View.GONE);
                 h.layoutDoc.setVisibility(View.GONE);
                 h.tvMessage.setVisibility(View.VISIBLE);
-                h.tvMessage.setText(LongKeyEncryptionUtil.decrypt(m.getContent(),m.getChatId()));
+                h.tvMessage.setText(LongKeyEncryptionUtil.decrypt(m.getContent(),m.getGroupId()!=null?(m.getGroupId()+m.getSenderId()):m.getChatId()));
                 break;
 
             case IMAGE:
