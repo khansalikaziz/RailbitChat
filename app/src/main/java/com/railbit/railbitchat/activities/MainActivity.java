@@ -231,7 +231,7 @@ public class MainActivity extends AppCompatActivity implements com.railbit.railb
     private void setupToolbar() {
         setSupportActionBar(toolbar);
         if (getSupportActionBar() != null) {
-            getSupportActionBar().setTitle("Railbit Chat");
+            getSupportActionBar().setTitle("Business Chat");
         }
     }
 
