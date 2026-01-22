@@ -28,6 +28,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
+import androidx.core.widget.NestedScrollView;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -94,6 +95,8 @@ public class GroupChatActivity extends AppCompatActivity implements com.railbit.
     private Uri cameraImageUri;
 
     private Long userId;
+
+    private NestedScrollView nestedscrl;
 
     private static final int PICK_DOCUMENT_REQUEST_CODE = 101;
 
@@ -183,7 +186,9 @@ public class GroupChatActivity extends AppCompatActivity implements com.railbit.
         runOnUiThread(() -> {
             if (msg == null) return;
             Log.d("Dashboard", "Msg: " + msg.type + " from " + msg.fromUserId);
-
+            nestedscrl.post(() ->
+                    nestedscrl.scrollTo(0, nestedscrl.getChildAt(0).getHeight())
+            );
             if ("CALL_INVITE".equals(msg.type)) {
                 try {
                     String roomId = null;
@@ -231,6 +236,10 @@ public class GroupChatActivity extends AppCompatActivity implements com.railbit.
         ivCallGroup = findViewById(R.id.ivCallGroup);
         ivAddMember = findViewById(R.id.ivAddMember);
         ivEditGroup = findViewById(R.id.ivEditGroup);
+        nestedscrl = findViewById(R.id.nestedscrl);
+        nestedscrl.post(() ->
+                nestedscrl.scrollTo(0, nestedscrl.getChildAt(0).getHeight())
+        );
         etMessage = findViewById(R.id.etMessage);
         recyclerView = findViewById(R.id.recyclerView);
         progressBar = findViewById(R.id.progressBar);
@@ -243,7 +252,14 @@ public class GroupChatActivity extends AppCompatActivity implements com.railbit.
     }
 
     private void setupRecyclerView() {
-        messagesAdapter = new MessagesAdapter(this, messageList);
+        messagesAdapter = new MessagesAdapter(
+                this,
+                messageList,
+                () -> {
+//                    loadGroupMessagesUpdate();
+                }
+        );
+
         LinearLayoutManager layoutManager = new LinearLayoutManager(this);
         layoutManager.setStackFromEnd(true);
 
@@ -315,10 +331,14 @@ public class GroupChatActivity extends AppCompatActivity implements com.railbit.
 
                     messageList.clear();
                     messageList.addAll(newMessages);
+
                     diffResult.dispatchUpdatesTo(messagesAdapter);
 
                     if (!messageList.isEmpty()) {
                         recyclerView.scrollToPosition(messageList.size() - 1);
+                        nestedscrl.post(() ->
+                                nestedscrl.scrollTo(0, nestedscrl.getChildAt(0).getHeight())
+                        );
                     }
 
                     markMessagesAsRead();
@@ -368,7 +388,9 @@ public class GroupChatActivity extends AppCompatActivity implements com.railbit.
             messageList.add(message);
             messagesAdapter.notifyItemInserted(messageList.size() - 1);
             recyclerView.scrollToPosition(messageList.size() - 1);
-
+            nestedscrl.post(() ->
+                    nestedscrl.scrollTo(0, nestedscrl.getChildAt(0).getHeight())
+            );
             markMessagesAsRead();
             // optional: small delayed pull to sync status / server ordering
             Handler h = new Handler(Looper.getMainLooper());
@@ -390,6 +412,7 @@ public class GroupChatActivity extends AppCompatActivity implements com.railbit.
         Long key = groupId + message.getSenderId();
         message.setContent(LongKeyEncryptionUtil.encrypt(msg,key));
         message.setMessageType(Message.MessageType.TEXT);
+
 
         // send via WebSocket
         WebSocketClient.getInstance().sendMessage(message);

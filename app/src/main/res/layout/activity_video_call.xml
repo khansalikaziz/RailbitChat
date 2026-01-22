@@ -56,6 +56,7 @@
 
     <!-- Local Video View (Small, Top Right) -->
     <androidx.cardview.widget.CardView
+        android:id="@+id/crdLocal"
         android:layout_width="100dp"
         android:layout_height="140dp"
         android:layout_alignParentEnd="true"

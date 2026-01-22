@@ -24,6 +24,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.cardview.widget.CardView;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
@@ -74,6 +75,7 @@ public class VideoCallActivity extends AppCompatActivity {
     private boolean isIncoming;
     private boolean isCallConnected = false;
 
+    private CardView crdLocal;
     // State
     private boolean isMuted = false;
     private boolean isVideoEnabled = true;
@@ -152,6 +154,7 @@ public class VideoCallActivity extends AppCompatActivity {
         chronometer = findViewById(R.id.chronometer);
         controlsLayout = findViewById(R.id.controlsLayout);
         connectingLayout = findViewById(R.id.connectingLayout);
+        crdLocal = findViewById(R.id.crdLocal);
 
         setIconColor(btnMute, android.R.color.white);
         setIconColor(btnVideo, android.R.color.white);
@@ -175,6 +178,7 @@ public class VideoCallActivity extends AppCompatActivity {
             btnVideo.setVisibility(View.GONE);
             btnFlip.setVisibility(View.GONE);
             localView.setVisibility(View.GONE);
+            crdLocal.setVisibility(View.GONE);
         }
     }
     private void navigateToMain() {

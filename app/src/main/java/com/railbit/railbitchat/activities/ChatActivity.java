@@ -29,6 +29,7 @@ import androidx.appcompat.widget.Toolbar;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
+import androidx.core.widget.NestedScrollView;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -96,6 +97,8 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
 
     private static String TAG ="ChatActivity";
 
+    private NestedScrollView nestedscrl;
+
     private static final int NOTIFICATION_PERMISSION_CODE = 100;
 
     private Long currentUserId;
@@ -108,11 +111,11 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
         @Override
         public void run() {
             // Call your method here
-//            loadMessagesUpdate();
+            loadMessagesUpdate();
 
 
             // Schedule next execution after 5 seconds (5000 ms)
-            handler.postDelayed(this, 5000);
+            handler.postDelayed(this, 15000);
         }
     };
 
@@ -235,7 +238,10 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
         ivAttach = findViewById(R.id.ivAttach);
         ivSend = findViewById(R.id.ivSend);
         progressBar = findViewById(R.id.progressBar);
-
+        nestedscrl = findViewById(R.id.nestedscrl);
+        nestedscrl.post(() ->
+                nestedscrl.scrollTo(0, nestedscrl.getChildAt(0).getHeight())
+        );
         apiService = ApiClient.getApiService(context);
         messageList = new ArrayList<>();
     }
@@ -269,7 +275,14 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
     }
 
     private void setupRecyclerView() {
-        messagesAdapter = new MessagesAdapter(context, messageList);
+        messagesAdapter = new MessagesAdapter(
+                context,
+                messageList,
+                () -> {
+//                    loadMessagesUpdate();
+                }
+        );
+
 
         LinearLayoutManager layoutManager = new LinearLayoutManager(context);
         layoutManager.setStackFromEnd(true);
@@ -311,12 +324,16 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
                     messageList.clear();
                     messageList.addAll(newMessages);
 
+
                     // Dispatch updates instead of redrawing everything
                     diffResult.dispatchUpdatesTo(messagesAdapter);
 
                     // Only scroll to bottom if we are already near the bottom or it's first load
                     if (messageList.size() > 0) {
                         recyclerView.scrollToPosition(messageList.size() - 1);
+                        nestedscrl.post(() ->
+                                nestedscrl.scrollTo(0, nestedscrl.getChildAt(0).getHeight())
+                        );
                     }
                 }
             }
@@ -651,6 +668,9 @@ public class ChatActivity extends AppCompatActivity implements WebSocketClient.M
             messageList.add(message);
             messagesAdapter.notifyItemInserted(messageList.size() - 1);
             recyclerView.scrollToPosition(messageList.size() - 1);
+            nestedscrl.post(() ->
+                    nestedscrl.scrollTo(0, nestedscrl.getChildAt(0).getHeight())
+            );
             progressBar.setVisibility(View.GONE);
 
         });
